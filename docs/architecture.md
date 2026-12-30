@@ -6,7 +6,7 @@
 
 The proposed application runs in one browser origin. The browser loads the bundled application and its workers. A user can then edit, lay out, save, restore, and export without an application server. A fresh offline installation is outside this requirement.
 
-Use the existing Vue 3, Vue Router, Pinia, TypeScript, Vite, and Bun setup. Use strict TypeScript, the Composition API, and Vue single-file components with `<script setup>`. The diagram, editor, parser, styling, and testing integrations below are planned dependencies. Check the [manifest](../package.json) for the installed stack.
+Use the existing Vue 3, Vue Router, Pinia, TypeScript, Vite, and Bun setup. Use strict TypeScript, the Composition API, and Vue single-file components with `<script setup>`. The first implementation groups the application state in a single Pinia workspace store. The store responsibilities below describe the logical boundaries. Check the [manifest](../package.json) for the installed stack.
 
 ## Runtime data flow
 

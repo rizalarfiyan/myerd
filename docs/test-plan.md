@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [Acceptance criteria](acceptance-criteria.md) · [Release checklist](roadmap.md#release-readiness)
 
-Use this plan to collect evidence for the proposed MVP. The [starter manifest](../package.json) includes type checking and building. Vitest, Playwright, application fixtures, and benchmark automation are planned work. This document defines the cases to implement.
+Use this plan to collect evidence for the proposed MVP. Use the [verification commands](../README.md#verification) for the current Vitest suite, Playwright workspace journeys, and performance smoke tests. The checks below define the full release plan. Passing the automated subset does not establish release readiness.
 
 ## Test levels
 
@@ -61,3 +61,15 @@ These are targets for measurement. No browser or library performance is assumed.
 ## Release evidence
 
 For each scenario record build, fixture, browser, test identifier, outcome (pass, fail, blocked, or unverified), and evidence link. Include the automated report, visual and accessibility notes, anonymized synthetic traces, and any defect ID. Use synthetic projects in reports. Record the gap, owner, and release decision for each missed target. Retain the last comparable run for regression review.
+
+## Implementation smoke run
+
+On 2026-12-30 the [performance suite](../e2e/performance.spec.ts) loaded the production build in headless Chromium 141 on Linux x86-64 at 1440 × 900. It ran once per size using a single Playwright worker and the bundled E-commerce project for startup. Chromium was launched with an explicit executable path after the default launcher stalled.
+
+| Tables | Relationships | Startup  | Import to visible count | Visible count to layout completion |
+| ------ | ------------- | -------- | ----------------------- | ---------------------------------- |
+| 100    | 189           | 2,398 ms | 148 ms                  | 1,912 ms                           |
+| 500    | 989           | 2,322 ms | 854 ms                  | 3,951 ms                           |
+| 1,000  | 1,989         | 2,350 ms | 1,385 ms                | 6,976 ms                           |
+
+Startup ends when the sample table count and Monaco are visible. The final interval includes waiting for the layout indicator to clear, checking the relationship count, and waiting two animation frames. Graph construction can begin before Playwright observes the table count. These approximate intervals do not establish the end-to-end timing target. The repeated measurements, interaction traces, and accessibility review in the release plan remain outstanding.

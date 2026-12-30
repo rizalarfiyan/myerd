@@ -1,7 +1,23 @@
 # fe-myerd
 
-Frontend for the proposed Database Diagram Editor. The project starts from Vue 3, TypeScript,
-Vite, Vue Router, and Pinia.
+MyERD is a local-first DBML editor built with Vue 3, TypeScript, Pinia, and Vite. Edit
+a schema in Monaco and arrange the resulting diagram on the Konva canvas. The parser
+and ELK layout engine run in separate Web Workers.
+
+## Try the editor
+
+Run `bun install` and `bun run dev`. Open the local URL printed by Vite.
+
+- The first visit opens an editable E-commerce example. Click the project name to create a blank project, switch projects, duplicate, rename, or delete.
+- Edit the DBML. Use Ctrl/Cmd + F to find and replace. Use Ctrl + Space to request snippets.
+- Drag a table to reposition it. Pan with Space + drag or the middle button. Wheel to zoom and press F with the canvas focused to fit.
+- Open Settings to change layout options and click **Auto layout** to rearrange all tables.
+- Click **Import** to open a UTF-8 DBML file as a separate project. The default limit is 5 MB.
+- **Export** downloads the current source or a PNG of the full diagram. DBML files contain no workspace positions.
+
+IndexedDB stores drafts and view settings in the current browser profile and origin. Wait for
+**Saved locally** before closing the tab. A syntax error keeps the previous diagram visible.
+Export your source before clearing site data or changing browsers. No account or API server is required.
 
 Start with the [documentation index](docs/README.md) or go directly to the
 [product requirements](docs/prd.md), [architecture](docs/architecture.md), and
@@ -53,3 +69,18 @@ bun run build
 ```sh
 bun lint
 ```
+
+## Verification
+
+```sh
+bun run test
+bun run build
+bunx playwright install chromium
+bun run test:e2e
+bun run benchmark
+```
+
+The browser tests use the production build and start a local preview on port 4173.
+Set `CHROMIUM_PATH` to an existing Chromium executable to use a custom browser installation.
+The benchmark runs a single sample at 100, 500, and 1,000 tables. Its timings are smoke
+checks. See the [benchmark protocol](docs/test-plan.md#benchmark-protocol) for release measurements.

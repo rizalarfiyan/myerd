@@ -39,3 +39,7 @@ __screenshots__/
 *.timestamp-*-*.mjs
 
 !.vscode/settings.json
+
+# Playwright
+test-results/
+playwright-report/

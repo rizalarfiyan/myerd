@@ -4,7 +4,7 @@
 
 A developer writes Database Markup Language (DBML) in one pane and arranges the resulting entity relationship diagram (ERD) in the other. Editing a column keeps the developer's arrangement intact. A typo leaves the last valid diagram visible while the developer fixes the source.
 
-These documents describe the intended product. The [repository setup](../README.md#project-setup) and [package manifest](../package.json) describe the current starter.
+These documents describe the intended product. The [repository setup](../README.md#project-setup) and [package manifest](../package.json) describe the current implementation.
 
 ## Reading paths
 
