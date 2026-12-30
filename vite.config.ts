@@ -8,7 +8,9 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 export default defineConfig({
   plugins: [
     vue(),
-    vueDevTools(),
+    vueDevTools({
+      launchEditor: fileURLToPath(new URL('./scripts/zed', import.meta.url))
+    }),
   ],
   resolve: {
     alias: {
