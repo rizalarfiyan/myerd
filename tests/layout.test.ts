@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest'
 import ELK from 'elkjs/lib/elk.bundled'
-import { extract, graph } from '../src/services/layout'
-import { sample } from '../src/domain/sample'
-import { parse } from '../src/services/parser'
-import { anchor, measure, zoom, paths } from '../src/domain/geometry'
-import { project } from '../src/domain/model'
+import { extract, graph } from '../src/services/layout/graph'
+import { sample } from '../src/domain/project/example'
+import { parse } from '../src/services/parser/normalize'
+import { anchor, measure, zoom, paths } from '../src/domain/diagram/geometry'
+import { project } from '../src/domain/project/project'
 
 test('auto layout uses actual row anchors for the shop', async () => {
   const schema = parse(sample)

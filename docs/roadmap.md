@@ -37,7 +37,7 @@ A feature is complete when the implementer and reviewer can check every applicab
 - [ ] Strict TypeScript checks and the production build pass. Relevant unit, integration, and browser tests pass.
 - [ ] Loading, empty, success, and failure states are usable. Interrupted work cannot overwrite newer user actions.
 - [ ] Existing projects remain readable. Changes to stored data include migration and failure tests.
-- [ ] The implementation respects [architecture boundaries](architecture.md#boundaries-and-proposed-source-map) and keeps project data local.
+- [ ] The implementation respects [architecture boundaries](architecture.md#source-map) and keeps project data local.
 - [ ] Relevant benchmarks show no critical performance regression.
 - [ ] Documentation, fixtures, and affected acceptance cases reflect the delivered behavior.
 

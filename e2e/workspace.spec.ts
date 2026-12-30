@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 async function replace(page: Page, text: string) {
-  await page.locator('.monaco-editor .view-lines').click({ position: { x: 40, y: 10 } })
+  await page.getByRole('textbox', { name: 'DBML editor' }).focus()
   await page.keyboard.press('Control+a')
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.evaluate((value) => navigator.clipboard.writeText(value), text)
@@ -63,8 +63,8 @@ test('dragging survives edits and reopening, rejected files leave the draft inta
   const x = bounds.x + 120,
     y = bounds.y + 150
   const sample = () =>
-    page
-      .locator('.canvas canvas')
+    canvas
+      .locator('canvas')
       .last()
       .evaluate((node: HTMLCanvasElement) => {
         const ctx = node.getContext('2d')!
@@ -76,7 +76,7 @@ test('dragging survives edits and reopening, rejected files leave the draft inta
   await page.mouse.move(x + 75, y + 12, { steps: 8 })
   await page.mouse.up()
   await expect.poll(async () => (await sample())[3]).toBe(0)
-  await page.locator('.monaco-editor .view-lines').click({ position: { x: 40, y: 10 } })
+  await page.getByRole('textbox', { name: 'DBML editor' }).focus()
   await page.keyboard.press('Control+End')
   await page.keyboard.press('Enter')
   await page.keyboard.type('// retained')
@@ -97,7 +97,7 @@ test('project rename, duplication, settings, theme and deletion stay independent
   await page.goto('/')
   await expect(page.getByText('6 tables')).toBeVisible()
   await page.getByTitle('Switch theme').click()
-  await expect(page.locator('main')).toHaveClass('light')
+  await expect(page.locator('html')).not.toHaveClass(/dark/)
   const menu = page.getByTitle('Projects', { exact: true })
   for (const action of ['Duplicate project', 'Rename project']) {
     await menu.click()
@@ -109,15 +109,16 @@ test('project rename, duplication, settings, theme and deletion stay independent
     await expect(page.getByText('Saved locally')).toBeVisible()
   }
   await page.getByTitle('Settings', { exact: true }).click()
-  await page.getByLabel('Layout direction').selectOption('DOWN')
+  await page.getByRole('combobox', { name: 'Layout direction' }).click()
+  await page.getByRole('option', { name: 'DOWN' }).click()
   await page.getByText('Save settings').click()
   await menu.click()
   await page.getByText('Delete project', { exact: true }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete project' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete project' }).click()
   await expect(menu).toHaveText('E-commerce')
   await page.reload()
   await expect(menu).toHaveText('E-commerce')
-  await expect(page.locator('main')).toHaveClass('light')
+  await expect(page.locator('html')).not.toHaveClass(/dark/)
 })
 
 test('a delayed layout cannot replace a new schema and a failed worker leaves a retry', async ({
@@ -157,4 +158,32 @@ test('a delayed layout cannot replace a new schema and a failed worker leaves a 
   await retry.click()
   await expect(page.getByText('Arranging…')).toHaveCount(0)
   await expect(retry).toHaveCount(0)
+})
+
+test('cancel settings and isolate canvas shortcuts from editor input', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('6 tables')).toBeVisible()
+  const settings = page.getByTitle('Settings', { exact: true })
+  await settings.click()
+  const spacing = page.getByRole('spinbutton', { name: 'Node spacing (px)' })
+  const original = await spacing.inputValue()
+  await spacing.fill('123')
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await settings.click()
+  await expect(spacing).toHaveValue(original)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
+  const zoom = page.getByTitle('Reset viewport')
+  const initial = await zoom.innerText()
+  await page.getByRole('textbox', { name: 'DBML editor' }).focus()
+  await page.keyboard.type('0')
+  await expect(page.getByText('Invalid DBML')).toBeVisible()
+  await expect(zoom).toHaveText(initial)
+  await page.getByLabel('Diagram canvas').focus()
+  await page.keyboard.press('0')
+  await expect(zoom).toHaveText('100%')
+  await page.getByRole('button', { name: 'Hide editor' }).click()
+  await expect(page.locator('.monaco-editor')).toBeHidden()
+  await page.getByRole('button', { name: 'Show editor' }).click()
+  await expect(page.locator('.monaco-editor')).toBeVisible()
 })

@@ -1,6 +1,6 @@
 import type { ElkNode } from 'elkjs/lib/elk.bundled'
 import ELK from 'elkjs/lib/elk.bundled'
-import { extract } from '../services/layout'
+import { extract } from '../services/layout/graph'
 const elk = new ELK()
 self.onmessage = async ({ data: { graph, ...token } }) => {
   const start = performance.now()

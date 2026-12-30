@@ -1,6 +1,7 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import App from './App.vue'
-import './style.css'
+import { installPrimeVue } from './app/plugins/primevue'
+import App from './app/App.vue'
+import './assets/styles/main.css'
 
-createApp(App).use(createPinia()).mount('#app')
+createApp(App).use(createPinia()).use(installPrimeVue).mount('#app')

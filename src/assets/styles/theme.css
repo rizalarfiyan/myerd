@@ -1,0 +1,25 @@
+@theme inline {
+  --color-panel: var(--panel);
+  --color-workspace: var(--workspace);
+  --color-line: var(--line);
+  --color-editor: var(--editor);
+  --color-muted: var(--p-text-muted-color);
+}
+
+:root {
+  color-scheme: light;
+  --workspace: #f6f8fc;
+  --panel: var(--p-surface-0);
+  --editor: #fff;
+  --line: var(--p-surface-200);
+  --dot: #ccd6e6;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --workspace: var(--p-surface-950);
+  --panel: var(--p-surface-900);
+  --editor: #12151e;
+  --line: #2c3444;
+  --dot: #2b3242;
+}

@@ -73,3 +73,15 @@ On 2026-12-30 the [performance suite](../e2e/performance.spec.ts) loaded the pro
 | 1,000  | 1,989         | 2,350 ms | 1,385 ms                | 6,976 ms                           |
 
 Startup ends when the sample table count and Monaco are visible. The final interval includes waiting for the layout indicator to clear, checking the relationship count, and waiting two animation frames. Graph construction can begin before Playwright observes the table count. These approximate intervals do not establish the end-to-end timing target. The repeated measurements, interaction traces, and accessibility review in the release plan remain outstanding.
+
+## Workspace refactor smoke run
+
+On 2026-12-31 the same suite exercised the refactored production build with one headless Chromium worker at 1440 × 900. The parser worker now starts while the application mounts. Each row represents one browser session.
+
+| Tables | Relationships | Startup  | Import to visible count | Visible count to layout completion |
+| ------ | ------------- | -------- | ----------------------- | ---------------------------------- |
+| 100    | 189           | 3,573 ms | 247 ms                  | 1,947 ms                           |
+| 500    | 989           | 3,492 ms | 895 ms                  | 4,981 ms                           |
+| 1,000  | 1,989         | 3,474 ms | 2,038 ms                | 6,997 ms                           |
+
+All three fixtures rendered the expected counts. Startup exceeded the three-second target in every session and was slower than the previous smoke run. Profile cold loading of the main bundle, Monaco and the parser worker on the reference machine before release. The 100-table interval is close to two seconds. Use the repeated end-to-end measurements above to evaluate the layout target.

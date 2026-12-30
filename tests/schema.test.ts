@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { parse } from '../src/services/parser'
-import { sample } from '../src/domain/sample'
+import { parse } from '../src/services/parser/normalize'
+import { sample } from '../src/domain/project/example'
 
 test('the shop connects order lines to orders and products', () => {
   const graph = parse(sample)
@@ -14,7 +14,7 @@ test('the shop connects order lines to orders and products', () => {
 })
 
 test('an inserted table cannot displace a manually arranged neighbor', async () => {
-  const { reconcile } = await import('../src/domain/geometry')
+  const { reconcile } = await import('../src/domain/diagram/geometry')
   const boxes = [
     { id: 'new', width: 200, height: 150 },
     { id: 'old', width: 200, height: 150 },

@@ -1,0 +1,65 @@
+import { onScopeDispose } from 'vue'
+import { reconcile } from '@/domain/diagram/geometry'
+import type { Schema } from '@/domain/schema/types'
+import type { createParserClient } from '@/services/parser/client'
+import { useSettingsStore } from '@/features/settings/stores/settings'
+import { useDiagramStore } from '@/features/diagram/stores/diagram'
+import { useViewportStore } from '@/features/diagram/stores/viewport'
+import { useSelectionStore } from '@/features/diagram/stores/selection'
+import { useCanvasNavigation } from '@/features/diagram/composables/useCanvasNavigation'
+import { useLayoutEngine } from '@/features/diagram/composables/useLayoutEngine'
+import { useEditorStore } from '../stores/editor'
+import { useSchemaStore } from '../stores/schema'
+
+export function useSchemaSync(parseSource: ReturnType<typeof createParserClient>['parseSource']) {
+  const editor = useEditorStore(),
+    schema = useSchemaStore(),
+    settings = useSettingsStore()
+  const diagram = useDiagramStore(),
+    viewport = useViewportStore(),
+    selection = useSelectionStore()
+  const layout = useLayoutEngine()
+  const { fitAll } = useCanvasNavigation()
+  let timer: number
+  function invalidate() {
+    clearTimeout(timer)
+    editor.revision++
+    layout.cancel()
+  }
+  onScopeDispose(invalidate)
+  function apply(snapshot: Schema) {
+    const initial =
+      snapshot.tables.length > 0 && !snapshot.tables.some((t) => diagram.positions[t.id])
+    schema.snapshot = snapshot
+    selection.selected = ''
+    selection.preview = undefined
+    diagram.positions = reconcile(diagram.boxes, diagram.positions, diagram.options.spacing)
+    if (initial || viewport.needFit) fitAll()
+    if (initial) layout.arrange(true)
+  }
+  async function validate(recover = false) {
+    const revision = editor.revision
+    editor.parsing = true
+    if (recover && editor.valid && editor.valid !== editor.source) {
+      const draft = await parseSource(editor.valid)
+      if (revision !== editor.revision) return
+      if (draft.schema) apply(draft.schema)
+    }
+    const result = await parseSource(editor.source)
+    if (revision !== editor.revision) return
+    editor.parsing = false
+    editor.error = result.error
+    if (result.schema) {
+      editor.valid = editor.source
+      apply(result.schema)
+    }
+  }
+  function edit(source: string) {
+    if (source === editor.source) return
+    invalidate()
+    editor.source = source
+    editor.parsing = true
+    timer = window.setTimeout(validate, settings.delay)
+  }
+  return { layout, invalidate, validate, edit }
+}

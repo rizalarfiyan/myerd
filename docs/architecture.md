@@ -4,9 +4,9 @@
 
 ## System boundary
 
-The proposed application runs in one browser origin. The browser loads the bundled application and its workers. A user can then edit, lay out, save, restore, and export without an application server. A fresh offline installation is outside this requirement.
+The application runs in one browser origin. The browser loads the bundled application and its workers. A user can then edit, lay out, save, restore, and export without an application server. A fresh offline installation is outside this requirement.
 
-Use the existing Vue 3, Vue Router, Pinia, TypeScript, Vite, and Bun setup. Use strict TypeScript, the Composition API, and Vue single-file components with `<script setup>`. The first implementation groups the application state in a single Pinia workspace store. The store responsibilities below describe the logical boundaries. Check the [manifest](../package.json) for the installed stack.
+Vue 3 and Pinia run a single workspace. Vite builds the application with strict TypeScript and Bun manages the [dependencies](../package.json). PrimeVue uses an Aura preset, Tailwind CSS handles layout, and Tabler supplies UI icons. The document root owns the dark theme selector so popups and dialogs inherit the same colors as the workspace.
 
 ## Runtime data flow
 
@@ -30,30 +30,36 @@ flowchart LR
 
 The source save path runs independently of parsing. The diagram can update incrementally without calling the worker. See [revision handling](data-contracts.md#source-revisions) for the conditions on each update.
 
-## Boundaries and proposed source map
+## Source map
 
-| Layer             | Suggested location | Owns                                                                                                    | Boundary                                                                    |
-| ----------------- | ------------------ | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Presentation      | `src/features/`    | Vue workspace, Tailwind CSS, dialogs, Monaco with Monarch, vue-konva, input, file pickers               | Sends user intent to actions. Keeps UI instances local.                     |
-| Application state | `src/stores/`      | Pinia stores, orchestration, scheduling, status, active project lifetime                                | Coordinates services and accepts or rejects asynchronous results.           |
-| Domain            | `src/domain/`      | Schema and diagram types, identity, reconciliation, coordinate math                                     | Pure TypeScript. No Vue, DOM, storage, parser, renderer, or ELK imports.    |
-| Services          | `src/services/`    | DBML adapter, normalization, measurements, graph translation, worker client, file validation and export | Accepts plain inputs. Maps library outputs and errors to application types. |
-| Worker            | `src/workers/`     | Dedicated worker entry point running elkjs                                                              | Receives serializable requests. Cannot mutate stores or the canvas.         |
-| Persistence       | `src/persistence/` | IndexedDB repository, versioned records, migrations, preference storage                                 | Returns plain records and explicit failures. Owns transactions.             |
+| Location             | Owns                                                                                                                 |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`           | Root view, PrimeVue plugin and theme setup                                                                           |
+| `src/assets/styles/` | Fonts, shared tokens, Tailwind layers and integration styles                                                         |
+| `src/components/`    | Workspace layout and reusable UI controls                                                                            |
+| `src/features/`      | Projects, editor, diagram, import-export and settings. Each feature keeps its views, composables and state together. |
+| `src/composables/`   | Workspace session, global keyboard shortcuts and notifications                                                       |
+| `src/domain/`        | Pure project, schema and diagram types, identity, reconciliation and geometry                                        |
+| `src/services/`      | Parser adapter and client, graph conversion, IndexedDB transactions                                                  |
+| `src/workers/`       | Dedicated DBML and ELK worker entry points                                                                           |
 
-Wire adapters at startup. Keep dependency direction toward the domain. Pass snapshots into services so tests can substitute the parser, worker, or repository without mounting a workspace. Keep the existing router concerned with navigation. Project content stays out of URLs.
+The root provides one [workspace session](../src/composables/useWorkspaceSession.ts). Descendants inject its commands and read focused stores directly. The session coordinates project changes, parser revisions, layout cancellation, save scheduling and cleanup. The [parser client](../src/services/parser/client.ts) starts a worker while the workspace mounts and IndexedDB opens. Imports and editor validation share this client. A failed worker settles pending requests with diagnostics and the next parse starts a replacement. Monaco loads asynchronously and owns its editor instance. Diagram painting is shared between Konva and PNG export. The export uses the complete scene without selection or viewport clipping.
+
+[Project records](../src/features/projects/composables/useProjectRecord.ts) assemble the version-one IndexedDB format from durable values. Replace shallow snapshots, positions, routes and layout options atomically. Drag previews stay in selection state until release. A pending write only clears the dirty status when the session and change version still match. Preserve the previous valid source when saving an invalid draft.
 
 ## State ownership
 
-| Store     | Authoritative state                                                                                         | Derived or transient data                                  |
-| --------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Project   | Active ID, project metadata, local project list, change and committed versions                              | Dirty flag, save and load status                           |
-| Editor    | Current DBML, source revision, diagnostics, parse status, last successful revision                          | Monaco markers and cursor display                          |
-| Schema    | Last valid immutable normalized snapshot with source ranges                                                 | Table and column lookups, counts, adjacency                |
-| Diagram   | World positions, visual overrides, per-project layout settings, arrangement revision, active layout request | Measured sizes, ports, routes, drag preview, layout status |
-| Viewport  | Pan, scale, grid visibility, later minimap visibility                                                       | Viewport dimensions and visible bounds                     |
-| Selection | Selected table or relationship IDs, hover, interaction mode                                                 | Highlighted scene elements                                 |
-| Settings  | Theme, editor and shortcut preferences, appearance and layout defaults                                      | Effective settings after applying project overrides        |
+| Store     | Authoritative state                                         | Derived or transient data                        |
+| --------- | ----------------------------------------------------------- | ------------------------------------------------ |
+| Project   | Active ID, metadata, local project list and session number  | Save status and busy state                       |
+| Editor    | Current DBML, source revision and last valid DBML           | Parse status, diagnostics and cursor position    |
+| Schema    | Last valid normalized snapshot with source ranges           | Table, relationship and enum counts              |
+| Diagram   | World positions, table colors and layout options            | Measured boxes, routes, bounds and layout status |
+| Viewport  | Pan, scale, grid, minimap and relationship label visibility | Viewport dimensions and pending fit              |
+| Selection | Selected table or relationship and interaction mode         | Drag preview                                     |
+| Settings  | Theme, parse debounce and import size limit                 | Effective theme in Monaco and the canvas         |
+
+The autosave composable tracks changes for queued writes. The layout composable tracks the current request and checks the project, session and revision before applying a result.
 
 DBML defines schema meaning. The schema store is its last successful interpretation. The repository owns the saved copy. A Konva stage draws a view, and an ELK graph exists for a layout request only. Keep schema snapshots shallowly reactive, compute derived views, and keep Monaco models, Konva nodes, timers, and worker handles outside deep reactivity. Dispose of listeners, timers, models, and worker clients when their owning session ends.
 
@@ -61,18 +67,18 @@ DBML defines schema meaning. The schema store is its last successful interpretat
 
 - Measure the header and column labels with the same font metrics, padding, icon widths, and row heights used to draw them. Invalidate measurements when content or typography changes.
 - Separate grid, relationships, tables, and interaction overlays into layers. Disable listening on decorative shapes. Keep selectable line hit areas interactive.
-- Key table components by stable identity. Batch redraws per frame. During a drag, update only the preview and incident edges. Commit once at drag end.
+- Key table components by stable identity. Batch redraws per frame. During a drag, derive displayed positions and edge paths from a temporary preview. Commit once at drag end.
 - Convert pointer coordinates through the inverse viewport transform. For screen coordinates relative to the stage, `world = (screen - pan) / scale`. For cursor zoom, compute the old world point first, then set `pan = screen - world * newScale`.
 - Cull offscreen content and simplify detail at low zoom when profiling shows a need. Generate exports from the complete scene so display optimizations cannot truncate the PNG.
 
 ## Design decisions and trade-offs
 
-| Choice                                           | Reason                                                           | Cost and mitigation                                                                                  |
-| ------------------------------------------------ | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Keep source and presentation separate            | Comments and unfamiliar DBML attributes must survive edits.      | Reconcile stable keys on every successful parse. Document rename behavior.                           |
-| Parse after debounce, isolate layout in a worker | The editor must remain usable during expensive layout work.      | Graph transfer and parsing can still cost time. Profile both and move parsing to a worker if needed. |
-| Place additions locally                          | Users rely on manual positions for review.                       | Edges may cross after edits. Offer explicit full layout.                                             |
-| Use IndexedDB for projects                       | Work stays local and available across sessions without accounts. | Storage can fail or be cleared. Surface failures and offer source download.                          |
+| Choice                                                          | Reason                                                           | Cost and mitigation                                                         |
+| --------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Keep source and presentation separate                           | Comments and unfamiliar DBML attributes must survive edits.      | Reconcile stable keys on every successful parse. Document rename behavior.  |
+| Debounce parsing and run parsing and layout in separate workers | The editor must remain usable during expensive layout work.      | Profile worker startup, graph transfer and rendering separately.            |
+| Place additions locally                                         | Users rely on manual positions for review.                       | Edges may cross after edits. Offer explicit full layout.                    |
+| Use IndexedDB for projects                                      | Work stays local and available across sessions without accounts. | Storage can fail or be cleared. Surface failures and offer source download. |
 
 ## Privacy and failure boundaries
 

@@ -23,6 +23,17 @@ Start with the [documentation index](docs/README.md) or go directly to the
 [product requirements](docs/prd.md), [architecture](docs/architecture.md), and
 [MVP acceptance criteria](docs/acceptance-criteria.md).
 
+## Contributing
+
+Read the [source map](docs/architecture.md#source-map) before adding a feature.
+
+- Use typed Vue single-file components with `<script setup lang="ts">`. Keep templates focused on display and events. Move reusable interaction logic into composables and pure rules into the domain.
+- Put feature-specific code in its feature folder. Share a component when callers need the same behavior. Prefer `@/` for cross-feature imports and relative imports within a feature.
+- Use PrimeVue controls, Tailwind utilities, and named imports from `@tabler/icons-vue`. Give icon buttons accessible labels and check both themes.
+- ESLint rejects nested ternaries and limits each function or Vue template expression to two. Use guard clauses, named computed values, or lookup tables when logic grows.
+- Dispose of listeners, timers, workers, and library instances with their owning scope. Keep private browser handles out of Pinia.
+- Run the verification checks below. Include a compatibility test when changing the stored project record.
+
 ## Recommended IDE Setup
 
 [VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).

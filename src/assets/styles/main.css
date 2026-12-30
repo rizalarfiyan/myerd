@@ -1,0 +1,53 @@
+@layer theme, base, primevue, components, utilities;
+@import 'tailwindcss';
+@import 'tailwindcss-primeui';
+@import './fonts.css';
+@import './theme.css';
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  body {
+    margin: 0;
+    font:
+      13px Inter,
+      sans-serif;
+    background: var(--workspace);
+    color: var(--p-text-color);
+  }
+
+  button:enabled {
+    cursor: pointer;
+  }
+
+  .icon-tabler {
+    flex-shrink: 0;
+    stroke-width: 1.8;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .floating {
+    @apply absolute z-10 rounded-xl border border-line bg-panel shadow-md;
+  }
+
+  .workspace-splitter .p-splitter-gutter {
+    @apply bg-line transition-colors hover:bg-primary;
+  }
+
+  .workspace-splitter .p-splitter-gutter-handle {
+    @apply rounded-full bg-surface-400;
+  }
+
+  .workspace-splitter.collapsed .p-splitter-gutter {
+    display: none;
+  }
+
+  .canvas-grid {
+    background-image: radial-gradient(circle, var(--dot) 1px, transparent 1.25px);
+  }
+}
