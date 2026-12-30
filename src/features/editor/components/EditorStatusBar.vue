@@ -14,7 +14,10 @@ const editor = useEditorStore()
     <span v-else class="flex items-center gap-1.5 text-primary"
       ><IconCircleCheck :size="15" />Valid DBML</span
     >
-    <span class="ml-auto">Ln {{ editor.line }}, Col {{ editor.column }}</span>
+    <span class="ml-auto"
+      >Ln {{ editor.line }}, Col {{ editor.column
+      }}<span v-if="editor.selected"> · {{ editor.selected }} selected</span></span
+    >
     <span class="hidden border-l border-line pl-3 xl:block">DBML</span>
   </AppStatusBar>
 </template>

@@ -1,5 +1,5 @@
 import { onMounted, onBeforeUnmount, watch, type Ref } from 'vue'
-import * as monaco from 'monaco-editor/editor/editor.api'
+import * as monaco from 'monaco-editor-core/esm/vs/editor/editor.api'
 import { registerDbml } from '../languages/dbml'
 import { useEditorStore } from '../stores/editor'
 import { useSettingsStore } from '@/features/settings/stores/settings'
@@ -10,6 +10,23 @@ export function useMonacoEditor(el: Ref<HTMLElement | undefined>) {
   const settings = useSettingsStore()
   const { edit } = useWorkspaceSession()
   let editor: monaco.editor.IStandaloneCodeEditor
+  function options(): monaco.editor.IEditorOptions {
+    return {
+      fontSize: settings.fontSize,
+      lineHeight: settings.fontSize + 10,
+      wordWrap: settings.wrap ? 'on' : 'off',
+      lineNumbers: settings.lineNumbers ? 'on' : 'off',
+      multiCursorModifier: 'alt',
+      columnSelection: false,
+      selectionHighlight: true,
+      dragAndDrop: true,
+    }
+  }
+  watch(options, (value) => editor.updateOptions(value))
+  watch(
+    () => settings.tabSize,
+    (tabSize) => editor.getModel()?.updateOptions({ tabSize, indentSize: tabSize }),
+  )
   function markers() {
     const e = state.error
     monaco.editor.setModelMarkers(
@@ -37,13 +54,12 @@ export function useMonacoEditor(el: Ref<HTMLElement | undefined>) {
       theme: settings.dark ? 'night' : 'day',
       automaticLayout: true,
       fontFamily: 'JetBrains Mono,monospace',
-      fontSize: 13,
-      lineHeight: 23,
+      ...options(),
       fontLigatures: false,
       minimap: { enabled: false },
       lineNumbersMinChars: 3,
       scrollBeyondLastLine: false,
-      tabSize: 2,
+      tabSize: settings.tabSize,
       insertSpaces: true,
       detectIndentation: false,
       folding: false,
@@ -63,6 +79,13 @@ export function useMonacoEditor(el: Ref<HTMLElement | undefined>) {
     editor.onDidChangeCursorPosition(({ position: p }) =>
       state.$patch({ line: p.lineNumber, column: p.column }),
     )
+    editor.onDidChangeCursorSelection(() => {
+      const model = editor.getModel()
+      state.selected = (editor.getSelections() ?? []).reduce(
+        (sum, range) => sum + (model?.getValueLengthInRange(range) ?? 0),
+        0,
+      )
+    })
     markers()
     document.fonts.ready.then(() => monaco.editor.remeasureFonts())
   })

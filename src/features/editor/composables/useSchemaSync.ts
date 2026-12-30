@@ -33,9 +33,16 @@ export function useSchemaSync(parseSource: ReturnType<typeof createParserClient>
     schema.snapshot = snapshot
     selection.selected = ''
     selection.preview = undefined
-    diagram.positions = reconcile(diagram.boxes, diagram.positions, diagram.options.spacing)
+    diagram.positions = reconcile(diagram.allBoxes, diagram.positions, diagram.options.spacing)
+    diagram.hidden = diagram.hidden.filter((id) => Object.hasOwn(diagram.positions, id))
     if (initial || viewport.needFit) fitAll()
-    if (initial) layout.arrange(true)
+    if (initial) layout.arrange({ initial: true })
+  }
+  function accept(snapshot: Schema) {
+    editor.parsing = false
+    editor.error = undefined
+    editor.valid = editor.source
+    apply(snapshot)
   }
   async function validate(recover = false) {
     const revision = editor.revision
@@ -47,12 +54,9 @@ export function useSchemaSync(parseSource: ReturnType<typeof createParserClient>
     }
     const result = await parseSource(editor.source)
     if (revision !== editor.revision) return
+    if (result.schema) return accept(result.schema)
     editor.parsing = false
     editor.error = result.error
-    if (result.schema) {
-      editor.valid = editor.source
-      apply(result.schema)
-    }
   }
   function edit(source: string) {
     if (source === editor.source) return
@@ -61,5 +65,5 @@ export function useSchemaSync(parseSource: ReturnType<typeof createParserClient>
     editor.parsing = true
     timer = window.setTimeout(validate, settings.delay)
   }
-  return { layout, invalidate, validate, edit }
+  return { layout, accept, invalidate, validate, edit }
 }

@@ -24,6 +24,7 @@ export function useProjectRecord() {
     source: editor.source,
     valid: editor.valid === editor.source ? '' : editor.valid,
     positions: diagram.positions,
+    ...(diagram.hidden.length ? { hidden: diagram.hidden } : {}),
     colors: diagram.colors,
     options: diagram.options,
     view: { ...viewport.view },
@@ -37,9 +38,17 @@ export function useProjectRecord() {
   function restore(record: Project, first: boolean) {
     const p = structuredClone(record)
     projects.activate(p)
-    editor.$patch({ source: p.source, valid: p.valid, error: undefined, line: 1, column: 1 })
+    editor.$patch({
+      source: p.source,
+      valid: p.valid,
+      error: undefined,
+      line: 1,
+      selected: 0,
+      column: 1,
+    })
     schema.snapshot = empty()
     selection.$reset()
+    diagram.hidden = p.hidden ?? []
     diagram.positions = p.positions
     diagram.colors = p.colors
     diagram.options = p.options

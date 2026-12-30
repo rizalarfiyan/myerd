@@ -1,9 +1,10 @@
+import { matchesKeyboardEvent } from '@tanstack/hotkeys'
 import { onScopeDispose } from 'vue'
 import { useProjectStore } from '@/features/projects/stores/project'
 export function useKeyboardShortcuts(save: () => Promise<boolean>) {
   const project = useProjectStore()
   function key(e: KeyboardEvent) {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    if (matchesKeyboardEvent(e, 'Mod+S')) {
       e.preventDefault()
       void save()
     }

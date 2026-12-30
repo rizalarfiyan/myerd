@@ -1,4 +1,4 @@
-import * as monaco from 'monaco-editor/editor/editor.api'
+import * as monaco from 'monaco-editor-core/esm/vs/editor/editor.api'
 const tokens = [
   'keyword',
   'entity',

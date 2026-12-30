@@ -5,11 +5,14 @@ import { useViewportStore } from '../stores/viewport'
 import { useCanvasNavigation } from '../composables/useCanvasNavigation'
 import { useCanvasInteraction } from '../composables/useCanvasInteraction'
 import { useCanvasScene } from '../composables/useCanvasScene'
+import { useCanvasShortcuts } from '../composables/useCanvasShortcuts'
+const emit = defineEmits<{ (event: 'search' | 'help'): void }>()
 const el = ref<HTMLElement>()
 const viewport = useViewportStore()
 const view = computed(() => viewport.view)
 const { resize } = useCanvasNavigation()
-const { cursor, space, key, wheel, down, move, end } = useCanvasInteraction(el)
+const { cursor, space, wheel, down, move, end } = useCanvasInteraction(el)
+useCanvasShortcuts(el, space, emit)
 const { tables, edges } = useCanvasScene()
 const gridStyle = computed(() => {
   const { x, y, scale } = view.value
@@ -44,7 +47,6 @@ defineExpose({ focus: () => el.value?.focus() })
     class="absolute inset-0 touch-none overflow-hidden bg-workspace select-none focus:outline-none"
     :class="{ 'canvas-grid': viewport.grid }"
     :style="gridStyle"
-    @keydown="key"
     @keyup.space="space = false"
     @blur="space = false"
     @pointerdown.prevent="down"

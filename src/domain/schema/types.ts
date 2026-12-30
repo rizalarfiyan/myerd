@@ -41,6 +41,7 @@ export type Relation = {
   to: End
 }
 export type Schema = {
+  groups?: string[][]
   tables: Table[]
   refs: Relation[]
   enums: { schema: string; name: string; values: { name: string; note?: string }[] }[]

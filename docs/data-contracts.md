@@ -42,7 +42,7 @@ When new dimensions create an overlap between existing tables, keep their positi
 
 1. Allocate a new session token on every project open, even when reopening the same ID. Reset transient state and invalidate prior jobs.
 2. On each edit, replace the source, increment the source revision, mark the project dirty, and invalidate any pending layout. Schedule parsing and saving with [independent debounces](test-plan.md#performance-targets).
-3. Parse the captured text with `@dbml/core` and normalize it. Accept diagnostics and results only for the active session and current source revision.
+3. Parse the captured text with `@dbml/parse` and normalize it. Accept diagnostics and results only for the active session and current source revision.
 4. On error, update Monaco markers and validity status. Preserve the last valid schema, positions, and counts. With no prior success, show an empty state. Avoid a fabricated source location for errors without ranges.
 5. On success, replace the schema and its revision together, clear obsolete diagnostics, and reconcile. Mark changed persisted fields dirty even if the text was saved earlier. Select a layout mode below.
 
@@ -54,7 +54,7 @@ For example, revision 8 may be the newest saved text while revision 7 still supp
 | ----------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Initial     | A nonempty valid schema has no matching saved or current positions | Show provisional non-overlapping positions, request full layout, and fit the first successful result if the user has not navigated. |
 | Incremental | At least one existing position matches                             | Keep survivors fixed, place additions, and reroute affected lines locally. Restoring complete positions needs no layout job.        |
-| Full        | User explicitly requests auto-layout on a current valid diagram    | Allow every node to move. Replace positions and routes as one result.                                                               |
+| Full        | User explicitly requests auto-layout on a current valid diagram    | Allow every visible node to move. Replace positions and routes as one result.                                                       |
 
 Measure every table before building a graph. Create one node per table with width and height in world units. Create fixed ports at the centers of referenced column rows on the appropriate table edges. Use separate port IDs per side where needed. Start with layered layout, rightward direction, orthogonal routing, and fixed port positions. Expose direction, node spacing, layer spacing, and padding. Aim to minimize crossings without promising an optimal arrangement.
 
@@ -62,19 +62,21 @@ Represent each logical relationship as an edge with its endpoint mapping. For co
 
 ### Worker messages
 
-| Message | Plain serializable fields                                                                                                                                  |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Request | Project ID, session token, request ID, schema revision, arrangement revision, effective configuration, measured graph with stable node, port, and edge IDs |
-| Success | Same identifiers and revisions, duration in milliseconds, world positions keyed by table, and edge sections with start, bends, and end keyed by route      |
-| Failure | Same identifiers and revisions, elapsed duration if known, error code, and safe message                                                                    |
+| Message | Plain serializable fields                                                                                                                                      |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Request | Project ID, session token, request ID, schema revision, arrangement revision, effective configuration, arrangement mode, measured boxes, references and groups |
+| Success | Same identifiers and revisions, duration in milliseconds, world positions keyed by table, and edge sections with start, bends, and end keyed by route          |
+| Failure | Same identifiers and revisions, elapsed duration if known, error code, and safe message                                                                        |
 
-Run elkjs inside a dedicated Web Worker. Keep the current request token on the application side. A new request supersedes the previous one. A source edit, drag start, layout option change, measurement change, or project switch invalidates pending work. Track arrangement changes independently of text revisions. Panning and zooming affect the viewport only.
+The dedicated layout worker receives measured boxes, visible references, group membership, configuration and arrangement mode. It builds the ELK graph and loads elkjs only for layered layout. Other arrangements use the [placement helpers](../src/domain/diagram/arrange.ts) and local orthogonal paths. Keep the current request token on the application side. A new request supersedes the previous one. A source edit, drag start, layout option change, measurement change, or project switch invalidates pending work. Track arrangement changes independently of text revisions. Panning and zooming affect the viewport only.
 
 Apply a reply only when the session and project match, the request remains current, the schema revision still matches valid current text, and the arrangement revision is unchanged. Check that all required positions exist, coordinates are finite, and returned routes refer to known IDs before applying anything. Drop obsolete successes **and** failures without changing current progress or save state.
 
 On a current error, malformed result, or worker crash, retain the previous or provisional diagram, end the busy state, and offer retry with a fresh worker if needed. Never fall back to synchronous ELK on the UI thread.
 
 ## Local records and writes
+
+Version-one records accept an optional `hidden` array of stable table IDs. An absent array means every table is visible. Source changes prune removed IDs. The viewport, table visibility and positions belong to each project, while editor preferences and the relative minimap location belong to the browser profile.
 
 | Location                                | Data                                                                                                                                                                                                       |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

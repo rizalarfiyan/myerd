@@ -8,16 +8,16 @@ A backend engineer opens a local project, adds a foreign key, and drags the two 
 
 ## Workspace regions
 
-| Region          | Content and behavior                                                                                                                     |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Header          | Logo, editable project name, project picker and management, import and export, editor undo and redo, settings, theme switcher            |
-| Left pane       | Monaco with line numbers, DBML colors, bracket matching, indentation, snippets, find and replace, diagnostic markers, and cursor status  |
-| Splitter        | Resize panes by pointer or keyboard. Keep both usable and preserve the canvas center on resize.                                          |
-| Right pane      | Grid, table headers and column rows, type labels, distinct PK and FK indicators, relationship lines, endpoint markers, selection outline |
-| Diagram toolbar | Select, pan, auto-layout, fit, zoom in and out, reset, grid, and relationship labels. Keep cardinality readable when labels are hidden.  |
-| Status bar      | Visible schema counts for tables, relationships, and enums, zoom percentage, parsing state, layout state, and save state                 |
+| Region          | Content and behavior                                                                                                                                |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Header          | Logo, editable project name, project picker and management, import and export, settings, theme switcher                                             |
+| Left pane       | Undo, redo, Monaco with line numbers, DBML colors, bracket matching, indentation, snippets, find and replace, diagnostic markers, and cursor status |
+| Splitter        | Resize panes by pointer or keyboard. Keep both usable and preserve the canvas center on resize.                                                     |
+| Right pane      | Grid, table headers and column rows, type labels, distinct PK and FK indicators, relationship lines, endpoint markers, selection outline            |
+| Diagram toolbar | Select, pan, auto-layout, fit, zoom in and out, reset, grid, and relationship labels. Keep cardinality readable when labels are hidden.             |
+| Status bar      | Visible schema counts for tables, relationships, and enums, zoom percentage, parsing state, layout state, and save state                            |
 
-P1 adds table groups, minimap controls, and table search. Use consistent text alignment across tables. Give icon buttons accessible names, keyboard focus indicators, and disabled explanations. Announce errors and save failures in text. Combine shapes or labels with color for keys and selection. In either theme, keep controls reachable on a tablet using touch targets and overflow menus. Provide toolbar alternatives to mouse gestures.
+Use consistent text alignment across tables. Give icon buttons accessible names, keyboard focus indicators, and disabled explanations. Announce errors and save failures in text. Combine shapes or labels with color for keys and selection. In either theme, keep controls reachable on a tablet using touch targets and overflow menus. Provide toolbar alternatives to mouse gestures.
 
 ## Open and manage a project
 
@@ -46,26 +46,43 @@ Keep source validity, layout progress, and save status independent. A saved draf
 
 ## Move a table
 
-Select a table and drag its header. The table follows the pointer at the current zoom. Attached lines move with it. Releasing commits one position change. Selecting a line highlights that relationship. Clicking empty space or pressing Escape clears selection. Pan mode moves the view without changing any table coordinates. Auto-layout intentionally replaces the whole arrangement.
+Select a table and drag its header. The table follows the pointer at the current zoom. Attached lines move with it. Releasing commits one position change. Selecting a line highlights that relationship. Clicking empty space or pressing Escape clears selection. Pan mode moves the view without changing any table coordinates. Auto-layout moves visible tables only. The main button follows the layout direction in Settings. Its arrow offers four arrangements.
+
+| Arrangement   | Behavior                                                                                                              |
+| ------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Left to right | ELK arranges foreign-key chains in layers with orthogonal routes.                                                     |
+| Pipeline      | Referenced tables precede dependents. Each DBML TableGroup forms a vertical stage. Cycles are broken in source order. |
+| Snowflake     | The table with the most connections occupies the center and the others form concentric rings.                         |
+| Compact       | Rows of measured tables fill a rectangle without following relationships.                                             |
+
+Search matches table names and schemas without regard to case. Click an eye to hide or restore a table and its relationships. Enter reveals and focuses the first match. Hidden IDs and positions stay with the project. Counts, fitting, layout, and PNG reflect visible tables. The source always contains all tables.
+
+Click the minimap to center the canvas, or drag its viewport rectangle to pan without jumping. Drag its top grip to move the panel. The relative panel position persists locally across resizes. Double-click the grip to return to the bottom right.
 
 ## Keyboard and pointer controls
 
 Route input to the focused pane. Let an open dialog or editor widget consume Escape first. Canvas shortcuts must leave text entry intact.
 
-| Focus      | Input                                                 | Effect                             |
-| ---------- | ----------------------------------------------------- | ---------------------------------- |
-| Workspace  | Ctrl/Cmd + S                                          | Save the current draft immediately |
-| Editor     | Ctrl/Cmd + Z, Ctrl/Cmd + Shift + Z                    | Undo, redo source edits            |
-| Editor     | Ctrl/Cmd + F                                          | Find text, with replace available  |
-| Canvas     | Middle-button drag, Space + drag, or drag in pan mode | Pan the viewport                   |
-| Canvas     | Wheel                                                 | Zoom at the pointer                |
-| Canvas     | F                                                     | Fit all tables and routes          |
-| Canvas     | 0                                                     | Reset zoom to 100%                 |
-| Canvas     | + or -                                                | Zoom in or out                     |
-| Canvas     | Escape                                                | Clear selection                    |
-| Canvas, P1 | Ctrl/Cmd + Shift + F                                  | Search diagram tables              |
+| Focus     | Input                                                 | Effect                             |
+| --------- | ----------------------------------------------------- | ---------------------------------- |
+| Workspace | Ctrl/Cmd + S                                          | Save the current draft immediately |
+| Editor    | Ctrl/Cmd + Z, Ctrl/Cmd + Shift + Z                    | Undo, redo source edits            |
+| Editor    | Ctrl/Cmd + F                                          | Find text, with replace available  |
+| Canvas    | Middle-button drag, Space + drag, or drag in pan mode | Pan the viewport                   |
+| Editor    | Ctrl/Cmd + D, Ctrl/Cmd + Shift + L                    | Select next or all occurrences     |
+| Editor    | Ctrl/Cmd + L, Ctrl/Cmd + /                            | Select line or toggle comment      |
+| Editor    | Alt + click                                           | Add cursor                         |
+| Canvas    | Wheel, trackpad or arrow keys                         | Pan horizontally and vertically    |
+| Canvas    | Shift + wheel                                         | Pan horizontally                   |
+| Canvas    | Ctrl/Cmd + wheel                                      | Zoom at the pointer                |
+| Canvas    | G, M, ?                                               | Toggle grid, minimap or open help  |
+| Canvas    | F                                                     | Fit all tables and routes          |
+| Canvas    | 0                                                     | Reset zoom to 100%                 |
+| Canvas    | + or -                                                | Zoom in or out                     |
+| Canvas    | Escape                                                | Clear selection                    |
+| Canvas    | Ctrl/Cmd + Shift + F                                  | Search diagram tables              |
 
-The proposed reset control restores the default origin and 100% scale. The 0 shortcut keeps the current center. Fit on an empty diagram leaves the view unchanged.
+Zoom normally ranges from 10% to 300%. The lower bound decreases when a larger diagram requires a smaller fit scale. Panning keeps part of the diagram bounds within reach. The reset control restores the default origin and 100% scale. The 0 shortcut keeps the current center. Fit on an empty diagram leaves the view unchanged.
 
 ## Import and export
 

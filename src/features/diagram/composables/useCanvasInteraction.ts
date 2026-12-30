@@ -1,3 +1,5 @@
+import { wheelDelta } from '@/domain/diagram/navigation'
+import { useSettingsStore } from '@/features/settings/stores/settings'
 import { ref, computed, type Ref } from 'vue'
 import { useWorkspaceSession } from '@/composables/useWorkspaceSession'
 import { useProjectStore } from '@/features/projects/stores/project'
@@ -12,7 +14,8 @@ export function useCanvasInteraction(el: Ref<HTMLElement | undefined>) {
     selection = useSelectionStore()
   const viewport = useViewportStore(),
     view = computed(() => viewport.view)
-  const { navigate, fitAll, zoomBy } = useCanvasNavigation()
+  const settings = useSettingsStore()
+  const { navigate, pan, zoomBy } = useCanvasNavigation()
   const { layout } = useWorkspaceSession()
   const space = ref(false),
     hover = ref(false)
@@ -99,36 +102,11 @@ export function useCanvasInteraction(el: Ref<HTMLElement | undefined>) {
     selection.preview = undefined
     drag = undefined
   }
-  function key(e: KeyboardEvent) {
-    if (e.metaKey || e.ctrlKey || e.altKey) return
-    switch (e.key.toLowerCase()) {
-      case ' ':
-        space.value = true
-        break
-      case 'f':
-        fitAll()
-        break
-      case '0':
-        zoomBy(1 / view.value.scale)
-        break
-      case '+':
-      case '=':
-        zoomBy(1.15)
-        break
-      case '-':
-        zoomBy(1 / 1.15)
-        break
-      case 'escape':
-        selection.selected = ''
-        break
-      default:
-        return
-    }
-    e.preventDefault()
-  }
-
   function wheel(e: WheelEvent) {
-    zoomBy(Math.exp(-e.deltaY * 0.0015), pointer(e))
+    const { x, y } = wheelDelta(e, viewport.size)
+    if (e.ctrlKey || e.metaKey) return zoomBy(Math.exp(-(y || x) * 0.0015), pointer(e))
+    const speed = settings.scrollSpeed / 100
+    pan(x * speed, y * speed)
   }
-  return { cursor, space, key, wheel, down, move, end }
+  return { cursor, space, wheel, down, move, end }
 }

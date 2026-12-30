@@ -49,3 +49,31 @@ test('the parser rejects unresolved fields and accepts an empty schema', () => {
   expect(() => parse('Table a {\n b int [ref: > a.missing]\n}')).toThrow()
   expect(parse('').tables).toEqual([])
 })
+
+test('DBML imports agree with core on table identity and preserve source metadata', async () => {
+  const { Parser } = await import('@dbml/core')
+  const source = `Project Shop {
+    database_type: 'PostgreSQL'
+    Note: 'Example'
+  }
+  Table store.users {
+    id int [pk, increment]
+    email varchar(128) [not null, unique, note: 'Contact']
+  }
+  Table cart {
+    owner int [ref: > store.users.id]
+  }`
+  const legacy = new Parser().parse(source, 'dbml')
+  const result = parse(source)
+  expect(result.tables.map((t) => t.id).sort()).toEqual(
+    legacy.schemas.flatMap((s) => s.tables.map((t) => JSON.stringify([s.name, t.name]))).sort(),
+  )
+  expect(result.project).toMatchObject({ name: 'Shop', type: 'PostgreSQL', note: 'Example' })
+  expect(result.tables[0]!.columns[1]).toMatchObject({
+    type: 'varchar(128)',
+    required: true,
+    unique: true,
+    note: 'Contact',
+  })
+  expect(result.refs).toHaveLength(1)
+})

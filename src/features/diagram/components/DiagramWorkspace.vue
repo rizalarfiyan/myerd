@@ -7,6 +7,9 @@ import { useEditorStore } from '@/features/editor/stores/editor'
 import { useSchemaStore } from '@/features/editor/stores/schema'
 import { useNotice } from '@/composables/useNotice'
 import { useViewportStore } from '../stores/viewport'
+import TableSearch from './TableSearch.vue'
+import ShortcutHelp from './ShortcutHelp.vue'
+import { useDiagramStore } from '../stores/diagram'
 import DiagramCanvas from './DiagramCanvas.vue'
 import DiagramToolbar from './DiagramToolbar.vue'
 import DiagramZoomControls from './DiagramZoomControls.vue'
@@ -19,6 +22,9 @@ const viewport = useViewportStore(),
   schema = useSchemaStore()
 const canvas = ref<InstanceType<typeof DiagramCanvas>>()
 const notify = useNotice()
+const diagram = useDiagramStore()
+const search = ref(false),
+  help = ref(false)
 const full = ref(false)
 function updateFullscreen() {
   full.value = document.fullscreenElement === document.documentElement
@@ -37,7 +43,9 @@ async function fullscreen() {
 <template>
   <section class="flex h-full min-h-0 flex-col" :class="{ 'fixed inset-0 z-50': full }">
     <div class="relative flex-1 overflow-hidden bg-workspace">
-      <DiagramCanvas ref="canvas" />
+      <DiagramCanvas ref="canvas" @search="search = true" @help="help = true" />
+      <TableSearch v-model="search" />
+      <ShortcutHelp v-model="help" />
       <AppIconButton
         v-if="editorHidden && !full"
         :icon="IconLayoutSidebarLeftExpand"
@@ -48,6 +56,7 @@ async function fullscreen() {
       <DiagramToolbar
         :class="editorHidden && !full ? 'left-14' : 'left-4'"
         @focus="canvas?.focus()"
+        @search="search = true"
         @settings="$emit('settings')"
       />
       <AppIconButton
@@ -73,8 +82,15 @@ async function fullscreen() {
         <span v-if="editor.error">Showing last valid diagram</span
         ><span v-else>{{ schema.snapshot.warning }}</span>
       </Message>
-      <DiagramZoomControls />
-      <DiagramMinimap v-if="viewport.mini && schema.snapshot.tables.length" />
+      <DiagramZoomControls @help="help = true" />
+      <button
+        v-if="diagram.hidden.length"
+        class="floating top-18 left-4 px-3 py-1 text-xs"
+        @click="search = true"
+      >
+        {{ diagram.hidden.length }} hidden
+      </button>
+      <DiagramMinimap v-if="viewport.mini && diagram.boxes.length" />
     </div>
     <DiagramStatusBar />
   </section>

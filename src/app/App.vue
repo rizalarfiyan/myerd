@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { defineAsyncComponent, ref } from 'vue'
 import Toast from 'primevue/toast'
 import ConfirmDialog from 'primevue/confirmdialog'
 import AppHeader from '@/components/layout/AppHeader.vue'
@@ -11,6 +11,9 @@ import { useTheme } from '@/features/settings/composables/useTheme'
 useTheme()
 provideSession()
 const settings = ref(false)
+const devtools = import.meta.env.DEV
+  ? defineAsyncComponent(() => import('./HotkeyDevtools.vue'))
+  : undefined
 </script>
 <template>
   <main class="flex h-dvh flex-col overflow-hidden bg-workspace text-color">
@@ -18,6 +21,7 @@ const settings = ref(false)
     <AppWorkspace @settings="settings = true" />
     <SettingsDialog v-model="settings" />
     <ConfirmDialog class="w-[min(92vw,26rem)]" />
+    <component v-if="devtools" :is="devtools" />
     <Toast position="bottom-center" />
   </main>
 </template>

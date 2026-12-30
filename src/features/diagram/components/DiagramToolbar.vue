@@ -1,13 +1,15 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import {
   IconPointer,
   IconHandStop,
   IconSitemap,
-  IconChevronDown,
+  IconSearch,
   IconGridDots,
   IconTags,
   IconMap,
 } from '@tabler/icons-vue'
+import ArrangementMenu from './ArrangementMenu.vue'
 import Toolbar from 'primevue/toolbar'
 import Button from 'primevue/button'
 import ToggleButton from 'primevue/togglebutton'
@@ -17,12 +19,13 @@ import { useEditorStore } from '@/features/editor/stores/editor'
 import { useDiagramStore } from '../stores/diagram'
 import { useViewportStore } from '../stores/viewport'
 import { useSelectionStore } from '../stores/selection'
-const emit = defineEmits<{ focus: []; settings: [] }>()
+const emit = defineEmits<{ focus: []; settings: []; search: [] }>()
 const selection = useSelectionStore(),
   diagram = useDiagramStore(),
   editor = useEditorStore(),
   viewport = useViewportStore()
 const { layout } = useWorkspaceSession()
+const disabled = computed(() => !diagram.boxes.length || editor.parsing || !!editor.error)
 const toggles = [
   { key: 'grid', label: 'Toggle grid', icon: IconGridDots },
   { key: 'labels', label: 'Relationship labels', icon: IconTags },
@@ -52,20 +55,16 @@ function mode(pan: boolean) {
           title="Auto layout"
           aria-label="Auto layout"
           class="h-8 px-2 text-[13px]"
-          :disabled="!diagram.boxes.length || editor.parsing || !!editor.error"
+          :disabled="disabled"
           @click="layout.arrange()"
         >
           <IconSitemap :size="17" /><span class="hidden lg:inline">Auto layout</span>
         </Button>
-        <AppIconButton
-          label="Layout settings"
-          :icon="IconChevronDown"
-          class="w-6"
-          @click="emit('settings')"
-        />
+        <ArrangementMenu :disabled="disabled" @settings="emit('settings')" />
       </div>
     </template>
     <template #end>
+      <AppIconButton label="Search tables" :icon="IconSearch" @click="emit('search')" />
       <ToggleButton
         v-for="item in toggles"
         :key="item.key"
@@ -75,10 +74,7 @@ function mode(pan: boolean) {
         @update:model-value="viewport.toggle(item.key)"
         unstyled
         class="grid size-8 place-items-center rounded-lg hover:bg-emphasis"
-        :class="[
-          viewport[item.key] ? 'text-primary' : 'text-muted',
-          { 'hidden lg:grid': item.key === 'mini' },
-        ]"
+        :class="viewport[item.key] ? 'text-primary' : 'text-muted'"
       >
         <component :is="item.icon" :size="18" />
       </ToggleButton>

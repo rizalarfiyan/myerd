@@ -10,10 +10,13 @@ Run `bun install` and `bun run dev`. Open the local URL printed by Vite.
 
 - The first visit opens an editable E-commerce example. Click the project name to create a blank project, switch projects, duplicate, rename, or delete.
 - Edit the DBML. Use Ctrl/Cmd + F to find and replace. Use Ctrl + Space to request snippets.
-- Drag a table to reposition it. Pan with Space + drag or the middle button. Wheel to zoom and press F with the canvas focused to fit.
-- Open Settings to change layout options and click **Auto layout** to rearrange all tables.
+- Drag a table to reposition it. Pan with Space + drag or the middle button. Scroll to pan, Shift + scroll to pan horizontally, or Ctrl/Cmd + scroll to zoom around the pointer.
+- Focus the canvas and press **?** for shortcuts. Use **F** to fit, **0** for 100%, and **Ctrl/Cmd + Shift + F** to search tables. Click the eye to hide a table and its connections. Select a result to reveal and center it.
+- Click the minimap to jump, drag its viewport to pan, or drag its grip to reposition it. Double-click the grip to reset its location. Press **M** to toggle the minimap.
+- In Monaco, use **Ctrl/Cmd + D** to select the next match, **Ctrl/Cmd + Shift + L** for all matches, **Alt + click** for another cursor, and **Ctrl/Cmd + /** for line comments.
+- Open **Settings** to adjust layout, font size, indentation, line numbers, wrapping, theme, scroll speed, and parse and import limits. Click **Auto layout** for the configured direction or its arrow for Left to right, Pipeline, Snowflake, and Compact.
 - Click **Import** to open a UTF-8 DBML file as a separate project. The default limit is 5 MB.
-- **Export** downloads the current source or a PNG of the full diagram. DBML files contain no workspace positions.
+- **Export** downloads the current source or a PNG of all visible tables, including those offscreen. DBML files contain no workspace positions.
 
 IndexedDB stores drafts and view settings in the current browser profile and origin. Wait for
 **Saved locally** before closing the tab. A syntax error keeps the previous diagram visible.
@@ -80,6 +83,12 @@ bun run build
 ```sh
 bun lint
 ```
+
+## Serving the production build
+
+Vite loads Monaco Core separately from the UI and the DBML integration. The build emits Brotli copies of large JS and CSS assets. Enable precompressed file negotiation on the static host to serve the adjacent `.br` file to clients accepting Brotli. Return the original content type, `Content-Encoding: br`, and `Vary: Accept-Encoding`. Keep the original assets as fallbacks. Cache hashed assets independently of `index.html`.
+
+The DBML worker uses `@dbml/parse`. Imports reuse its validated snapshot and DBML downloads preserve the source, including comments and invalid drafts. Compatibility tests use `@dbml/core` outside the browser build. TanStack Hotkeys devtools load only during development.
 
 ## Verification
 

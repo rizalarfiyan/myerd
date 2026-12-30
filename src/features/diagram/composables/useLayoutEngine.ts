@@ -1,5 +1,6 @@
 import { onScopeDispose } from 'vue'
-import { graph, type extract } from '@/services/layout/graph'
+import type { Arrangement } from '@/domain/diagram/arrange'
+import type { extract } from '@/services/layout/graph'
 import { useProjectStore } from '@/features/projects/stores/project'
 import { useSchemaStore } from '@/features/editor/stores/schema'
 import { useEditorStore } from '@/features/editor/stores/editor'
@@ -36,7 +37,15 @@ export function useLayoutEngine() {
       )
     )
   }
-  function arrange(initial = false) {
+  function arrange({
+    initial = false,
+    mode = 'layered',
+    direction = diagram.options.direction,
+  }: {
+    initial?: boolean
+    mode?: Arrangement
+    direction?: typeof diagram.options.direction
+  } = {}) {
     if (!diagram.boxes.length || editor.parsing || editor.error) return
     cancel()
     const id = request
@@ -63,13 +72,19 @@ export function useLayoutEngine() {
           !valid(data)
         )
           return failed()
-        diagram.positions = data.positions
+        diagram.positions = { ...diagram.positions, ...data.positions }
         diagram.routes = data.routes
         cancel()
         if (!initial || before === viewport.view) fitAll()
       }
       worker.postMessage({
-        graph: graph(diagram.boxes, schema.snapshot.refs, diagram.options),
+        mode,
+        input: {
+          boxes: diagram.boxes,
+          refs: diagram.refs,
+          groups: schema.snapshot.groups ?? [],
+          options: { ...diagram.options, direction },
+        },
         id,
         session: projects.session,
         revision: editor.revision,

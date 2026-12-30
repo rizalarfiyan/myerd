@@ -1,3 +1,4 @@
+import type { Schema } from '@/domain/schema/types'
 import { provide, inject, onMounted, onScopeDispose, type InjectionKey } from 'vue'
 import { example } from '@/domain/project/example'
 import { project, type Project } from '@/domain/project/project'
@@ -27,11 +28,12 @@ function createSession() {
   const autosave = useAutoSave(record)
   const notify = useNotice()
   let disposed = false
-  function open(p: Project, first = false) {
+  function open(p: Project, first = false, imported?: Schema) {
     if (disposed) return
     sync.invalidate()
     record.restore(p, first)
-    void sync.validate(true)
+    if (imported) sync.accept(imported)
+    else void sync.validate(true)
   }
   async function start() {
     try {
@@ -45,9 +47,9 @@ function createSession() {
       notify('Could not open local projects. Download your work before leaving.')
     }
   }
-  async function switchTo(p: Project) {
+  async function switchTo(p: Project, imported?: Schema) {
     if (projects.busy) return
-    if (await autosave.save()) open(p)
+    if (await autosave.save()) open(p, false, imported)
     else if (projects.saving !== 'Save failed') notify('Project changed while saving. Try again.')
   }
   function duplicate(name: string) {

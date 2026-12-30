@@ -100,7 +100,7 @@ Delay ELK and verify that typing and panning still work. Inspect a performance t
 
 **Navigate without moving tables** · CVS-001, CVS-002, CVS-003, CVS-004, CVS-005, CVS-006
 
-Pan by middle drag, Space + drag, and pan mode. Zoom in and out with the toolbar and keys. Wheel zoom keeps the world point under the cursor within one screen pixel. Fit by toolbar and F contains all tables and paths. Test 0, reset, and grid visibility against the [control definitions](workspace.md#keyboard-and-pointer-controls). None changes table world positions. Fit on an empty scene produces no error.
+Pan by middle drag, Space + drag, and pan mode. Zoom in and out with the toolbar and keys. Wheel and trackpad scrolling pan without changing zoom. Ctrl/Cmd + wheel keeps the world point under the cursor within one screen pixel. Fit by toolbar and F contains all tables and paths. Test 0, reset, and grid visibility against the [control definitions](workspace.md#keyboard-and-pointer-controls). None changes table world positions. Fit on an empty scene produces no error.
 
 ## Import and export
 
@@ -114,7 +114,7 @@ Import a valid UTF-8 fixture with comments, whitespace, and non-ASCII text. Expo
 
 **Download a complete image** · IO-002
 
-Zoom until one table is offscreen and select another. Export and decode the PNG. It contains every table, label, and relationship without clipping, selection overlays, or toolbar controls. Viewport and source remain unchanged. Check the stale-diagram acknowledgment, disabled empty export, and recovery after an image generation failure.
+Zoom until one table is offscreen and select another. Export and decode the PNG. It contains every unhidden table, label, and visible relationship without clipping, selection overlays, or toolbar controls. Viewport and source remain unchanged. Check the stale-diagram acknowledgment, disabled empty export, and recovery after an image generation failure.
 
 ## Usability, privacy, and performance
 

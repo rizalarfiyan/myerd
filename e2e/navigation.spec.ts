@@ -1,0 +1,130 @@
+import { test, expect, type Locator } from '@playwright/test'
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('6 tables')).toBeVisible()
+  await expect(page.getByText('Arranging…')).toHaveCount(0)
+})
+
+async function drag(locator: Locator, dx: number, dy: number) {
+  const page = locator.page()
+  const rect = (await locator.boundingBox())!
+  const x = rect.x + rect.width / 2,
+    y = rect.y + rect.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + dx, y + dy, { steps: 5 })
+  await page.mouse.up()
+}
+
+test('scroll pans, ctrl-scroll zooms, and minimap movement is separate from viewport dragging', async ({
+  page,
+}) => {
+  const canvas = page.getByLabel('Diagram canvas')
+  const zoom = page.getByTitle('Reset viewport')
+  const original = await zoom.innerText()
+  const position = () => canvas.evaluate((el) => el.style.backgroundPosition)
+  const before = await position()
+  await canvas.hover()
+  await page.mouse.wheel(70, 40)
+  await expect.poll(position).not.toBe(before)
+  await expect(zoom).toHaveText(original)
+  await page.keyboard.down('Control')
+  await page.mouse.wheel(0, -480)
+  await page.keyboard.up('Control')
+  await expect(zoom).not.toHaveText(original)
+  const handle = page.getByLabel('Move minimap', { exact: true })
+  const left = (await handle.boundingBox())!.x
+  const after = await position()
+  await drag(handle, -100, -80)
+  expect((await handle.boundingBox())!.x).toBeCloseTo(left - 100, 0)
+  expect(await position()).toBe(after)
+  await drag(page.getByLabel('Minimap', { exact: true }), 14, 10)
+  await expect.poll(position).not.toBe(after)
+  await page.reload()
+  await expect(handle).toBeVisible()
+  expect((await handle.boundingBox())!.x).toBeCloseTo(left - 100, 0)
+})
+
+test('canvas shortcuts open help and table search, visibility persists and focusing restores a table', async ({
+  page,
+}) => {
+  const canvas = page.getByLabel('Diagram canvas')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await canvas.focus()
+  await page.keyboard.press('Shift+Slash')
+  await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible()
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Close' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await canvas.focus()
+  await page.keyboard.press('Control+Shift+f')
+  const input = page.getByPlaceholder('Search tables')
+  await input.fill('USERS')
+  await page.getByRole('button', { name: 'Hide users' }).click()
+  await expect(page.getByRole('button', { name: 'Show users' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByText('Saved locally')).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: '1 hidden' }).click()
+  await input.fill('users')
+  await input.press('Enter')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByText('1 hidden')).toHaveCount(0)
+  await expect(page.getByTitle('Reset viewport')).toHaveText('112%')
+})
+
+test('every arrangement menu item completes without losing the schema', async ({ page }) => {
+  for (const name of ['Compact', 'Snowflake', 'Pipeline', 'Left to right']) {
+    await page.getByRole('button', { name: 'Arrange tables' }).click()
+    await page.getByRole('menuitem', { name, exact: true }).click()
+    await expect(page.getByText('Arranging…')).toHaveCount(0)
+    await expect(page.getByText(/Layout failed/)).toHaveCount(0)
+    await expect(page.getByText('6 tables')).toBeVisible()
+  }
+})
+
+test('Monaco select-next, multi-cursor, comment, snippet and editor preferences', async ({
+  page,
+}) => {
+  const input = page.getByRole('textbox', { name: 'DBML editor' })
+  await input.focus()
+  await page.keyboard.press('Control+Home')
+  await page.keyboard.press('Control+d')
+  await expect(page.getByText('5 selected')).toBeVisible()
+  await page.keyboard.press('Control+d')
+  await expect(page.getByText('10 selected')).toBeVisible()
+  await page.keyboard.press('Control+Shift+l')
+  await expect(page.getByText('30 selected')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Control+Home')
+  await page.keyboard.press('Control+/')
+  await expect(page.locator('.view-lines')).toContainText('//')
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Control+Space')
+  await expect(page.locator('.suggest-widget.visible')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByTitle('Settings', { exact: true }).click()
+  await page.getByRole('spinbutton', { name: 'Font size (px)' }).fill('16')
+  await page.getByText('Save settings').click()
+  await expect(page.locator('.view-lines')).toHaveCSS('font-size', '16px')
+  await page.reload()
+  await expect(page.locator('.view-lines')).toHaveCSS('font-size', '16px')
+})
+
+test('zoom bounds stop repeated wheel input and minimap clicks center the view', async ({
+  page,
+}) => {
+  const canvas = page.getByLabel('Diagram canvas')
+  const zoom = page.getByTitle('Reset viewport')
+  await canvas.dispatchEvent('wheel', { deltaY: 10000, ctrlKey: true })
+  await expect(zoom).toHaveText('10%')
+  await expect(page.getByRole('button', { name: 'Zoom out' })).toBeDisabled()
+  await canvas.dispatchEvent('wheel', { deltaY: -10000, ctrlKey: true })
+  await expect(zoom).toHaveText('300%')
+  await expect(page.getByRole('button', { name: 'Zoom in' })).toBeDisabled()
+  const position = () => canvas.evaluate((el) => el.style.backgroundPosition)
+  const before = await position()
+  await page.getByLabel('Minimap', { exact: true }).click({ position: { x: 100, y: 50 } })
+  await expect.poll(position).not.toBe(before)
+})

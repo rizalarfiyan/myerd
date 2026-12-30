@@ -1,4 +1,36 @@
 import { defineStore } from 'pinia'
-export const useSettingsStore = defineStore('settings', {
-  state: () => ({ dark: true, delay: 350, limit: 5 }),
-})
+
+const defaults = {
+  dark: true,
+  delay: 350,
+  limit: 5,
+  fontSize: 13,
+  tabSize: 2,
+  wrap: false,
+  lineNumbers: true,
+  scrollSpeed: 100,
+}
+export const useSettingsStore = defineStore('settings', { state: () => ({ ...defaults }) })
+export const editorFields = [
+  { id: 'fontSize', label: 'Font size (px)', min: 10, max: 28 },
+  { id: 'tabSize', label: 'Tab width', min: 1, max: 8 },
+  { id: 'delay', label: 'Parsing delay (ms)', min: 300, max: 500 },
+] as const
+export const generalFields = [
+  { id: 'limit', label: 'Import limit (MB)', min: 1, max: 50 },
+  { id: 'scrollSpeed', label: 'Scroll speed (%)', min: 25, max: 300 },
+] as const
+
+export function preferences(saved: Record<string, unknown>) {
+  const values = { ...defaults }
+  for (const id of ['dark', 'wrap', 'lineNumbers'] as const) {
+    const value = saved[id]
+    if (typeof value === 'boolean') values[id] = value
+  }
+  for (const { id, min, max } of [...editorFields, ...generalFields]) {
+    const value = saved[id]
+    if (typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max)
+      values[id] = value
+  }
+  return values
+}

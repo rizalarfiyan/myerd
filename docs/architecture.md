@@ -14,10 +14,10 @@ Vue 3 and Pinia run a single workspace. Vite builds the application with strict 
 flowchart LR
   subgraph Browser
     Editor["Monaco and Vue controls"] -->|edits| State["Pinia and application actions"]
-    State -->|source revision| Parser["@dbml/core adapter"]
+    State -->|source revision| Parser["@dbml/parse worker"]
     Parser -->|diagnostics or schema| State
     State -->|valid snapshot| Plan["Reconcile and measure"]
-    Plan -->|graph and request ID| Worker["Dedicated ELK worker"]
+    Plan -->|layout inputs and request ID| Worker["Dedicated arrangement worker"]
     Worker -->|positions and routes| Guard["Check freshness"]
     Guard -->|current result| State
     Plan -->|incremental positions| State
@@ -49,15 +49,15 @@ The root provides one [workspace session](../src/composables/useWorkspaceSession
 
 ## State ownership
 
-| Store     | Authoritative state                                         | Derived or transient data                        |
-| --------- | ----------------------------------------------------------- | ------------------------------------------------ |
-| Project   | Active ID, metadata, local project list and session number  | Save status and busy state                       |
-| Editor    | Current DBML, source revision and last valid DBML           | Parse status, diagnostics and cursor position    |
-| Schema    | Last valid normalized snapshot with source ranges           | Table, relationship and enum counts              |
-| Diagram   | World positions, table colors and layout options            | Measured boxes, routes, bounds and layout status |
-| Viewport  | Pan, scale, grid, minimap and relationship label visibility | Viewport dimensions and pending fit              |
-| Selection | Selected table or relationship and interaction mode         | Drag preview                                     |
-| Settings  | Theme, parse debounce and import size limit                 | Effective theme in Monaco and the canvas         |
+| Store     | Authoritative state                                                       | Derived or transient data                        |
+| --------- | ------------------------------------------------------------------------- | ------------------------------------------------ |
+| Project   | Active ID, metadata, local project list and session number                | Save status and busy state                       |
+| Editor    | Current DBML, source revision and last valid DBML                         | Parse status, diagnostics and cursor position    |
+| Schema    | Last valid normalized snapshot with source ranges                         | Table, relationship and enum counts              |
+| Diagram   | World positions, hidden IDs, table colors and layout options              | Measured boxes, routes, bounds and layout status |
+| Viewport  | Pan, scale, grid, minimap and relationship label visibility               | Viewport dimensions and pending fit              |
+| Selection | Selected table or relationship and interaction mode                       | Drag preview                                     |
+| Settings  | Theme, editor options, scroll speed, parse debounce and import size limit | Effective theme in Monaco and the canvas         |
 
 The autosave composable tracks changes for queued writes. The layout composable tracks the current request and checks the project, session and revision before applying a result.
 

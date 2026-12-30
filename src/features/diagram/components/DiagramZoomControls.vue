@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import { maxZoom } from '@/domain/diagram/navigation'
 import { computed } from 'vue'
-import { IconMinus, IconPlus, IconFocusCentered } from '@tabler/icons-vue'
+import { IconKeyboard, IconMinus, IconPlus, IconFocusCentered } from '@tabler/icons-vue'
 import Button from 'primevue/button'
 import AppIconButton from '@/components/ui/AppIconButton.vue'
 import { useCanvasNavigation } from '../composables/useCanvasNavigation'
 import { useViewportStore } from '../stores/viewport'
-const { zoomBy, fitAll, reset } = useCanvasNavigation()
+defineEmits<{ help: [] }>()
+const { minimum, zoomBy, fitAll, reset } = useCanvasNavigation()
 const viewport = useViewportStore()
 const percentage = computed(() => {
   const pct = viewport.view.scale * 100
@@ -14,7 +16,12 @@ const percentage = computed(() => {
 </script>
 <template>
   <div class="floating bottom-4 left-4 flex items-center p-1">
-    <AppIconButton :icon="IconMinus" label="Zoom out" @click="zoomBy(1 / 1.15)" />
+    <AppIconButton
+      :disabled="viewport.view.scale <= minimum"
+      :icon="IconMinus"
+      label="Zoom out"
+      @click="zoomBy(1 / 1.15)"
+    />
     <Button
       text
       severity="secondary"
@@ -23,8 +30,14 @@ const percentage = computed(() => {
       :label="percentage"
       @click="reset"
     />
-    <AppIconButton :icon="IconPlus" label="Zoom in" @click="zoomBy(1.15)" />
+    <AppIconButton
+      :disabled="viewport.view.scale >= maxZoom"
+      :icon="IconPlus"
+      label="Zoom in"
+      @click="zoomBy(1.15)"
+    />
     <span class="mx-1 h-5 border-l border-line" />
     <AppIconButton :icon="IconFocusCentered" label="Fit to screen (F)" @click="fitAll" />
+    <AppIconButton :icon="IconKeyboard" label="Keyboard shortcuts" @click="$emit('help')" />
   </div>
 </template>

@@ -85,3 +85,17 @@ On 2026-12-31 the same suite exercised the refactored production build with one 
 | 1,000  | 1,989         | 3,474 ms | 2,038 ms                | 6,997 ms                           |
 
 All three fixtures rendered the expected counts. Startup exceeded the three-second target in every session and was slower than the previous smoke run. Profile cold loading of the main bundle, Monaco and the parser worker on the reference machine before release. The 100-table interval is close to two seconds. Use the repeated end-to-end measurements above to evaluate the layout target.
+
+## Navigation and editor smoke run
+
+On 2026-12-31, after switching to Monaco Core and the DBML compiler worker, one headless Chromium session per size ran against the production preview with a 1440 × 900 viewport. Each import reused its validated snapshot. The [navigation tests](../e2e/navigation.spec.ts) cover wheel input, zoom limits, minimap movement, shortcuts, table visibility, layout selection, multi-cursor edits and editor settings.
+
+| Tables | Relationships | Startup  | Import to visible count | Visible count to layout completion |
+| ------ | ------------- | -------- | ----------------------- | ---------------------------------- |
+| 100    | 189           | 1,204 ms | 386 ms                  | 1,903 ms                           |
+| 500    | 989           | 1,462 ms | 1,999 ms                | 4,980 ms                           |
+| 1,000  | 1,989         | 1,371 ms | 3,515 ms                | 7,056 ms                           |
+
+All three sessions started within three seconds. Large file imports took longer than the preceding smoke run. The 100-table layout interval excludes part of graph preparation. Use repeated trials and tracing before drawing release conclusions.
+
+The parser worker was 488,134 bytes. Monaco Core was 3,436,846 bytes and its separate Vue integration was 4,709 bytes. The generated Brotli versions of the parser and editor core were 112,969 and 761,773 bytes respectively. These are file sizes. Actual transfer sizes depend on the static host and client cache.

@@ -1,3 +1,4 @@
+import { clamp, minZoom, maxZoom } from './navigation'
 import type { Positions, Point, Size, View } from './types'
 import type { Table, Relation } from '../schema/types'
 
@@ -74,7 +75,7 @@ export function bounds(boxes: Box[], pos: Positions, paths: Path[] = []) {
 }
 export function fit(rect: Point & Size, size: Size, pad = 38, vertical = pad): View {
   const scale = Math.max(
-    0.0001,
+    minZoom,
     Math.min(1.12, (size.width - pad * 2) / rect.width, (size.height - vertical * 2) / rect.height),
   )
   return {
@@ -84,7 +85,7 @@ export function fit(rect: Point & Size, size: Size, pad = 38, vertical = pad): V
   }
 }
 export function zoom(v: View, point: Point, value: number) {
-  const scale = Math.min(3, Math.max(0.0001, value))
+  const scale = clamp(value, minZoom, maxZoom)
   return {
     scale,
     x: point.x - ((point.x - v.x) * scale) / v.scale,

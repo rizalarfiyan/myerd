@@ -8,6 +8,7 @@ export const useEditorStore = defineStore('editor', {
     parsing: false,
     error: undefined as Diagnostic | undefined,
     line: 1,
+    selected: 0,
     column: 1,
   }),
 })

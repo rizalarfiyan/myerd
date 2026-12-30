@@ -1,13 +1,6 @@
-import * as monaco from 'monaco-editor/editor/editor.api'
-import 'monaco-editor/editor/contrib/clipboard/browser/clipboard'
-import 'monaco-editor/editor/contrib/contextmenu/browser/contextmenu'
-import 'monaco-editor/editor/contrib/find/browser/findController'
-import 'monaco-editor/editor/contrib/bracketMatching/browser/bracketMatching'
-import 'monaco-editor/editor/contrib/suggest/browser/suggestController'
-import 'monaco-editor/editor/contrib/snippet/browser/snippetController2'
-import 'monaco-editor/editor/contrib/hover/browser/hoverContribution'
-import 'monaco-editor/editor/contrib/linesOperations/browser/linesOperations'
-import EditorWorker from 'monaco-editor/editor/editor.worker?worker'
+import './editorFeatures'
+import * as monaco from 'monaco-editor-core/esm/vs/editor/editor.api'
+import EditorWorker from '../../../workers/editor.js?worker'
 import { registerThemes } from '../themes/monaco'
 export function registerDbml() {
   if (monaco.languages.getLanguages().some((l) => l.id === 'dbml')) return
