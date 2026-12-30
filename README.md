@@ -1,6 +1,11 @@
 # fe-myerd
 
-This template should help get you started developing with Vue 3 in Vite.
+Frontend for the proposed Database Diagram Editor. The project starts from Vue 3, TypeScript,
+Vite, Vue Router, and Pinia.
+
+Start with the [documentation index](docs/README.md) or go directly to the
+[product requirements](docs/prd.md), [architecture](docs/architecture.md), and
+[MVP acceptance criteria](docs/acceptance-criteria.md).
 
 ## Recommended IDE Setup
 

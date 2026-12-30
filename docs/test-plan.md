@@ -1,0 +1,63 @@
+# Test and benchmark plan
+
+[Documentation](README.md) · [Acceptance criteria](acceptance-criteria.md) · [Release checklist](roadmap.md#release-readiness)
+
+Use this plan to collect evidence for the proposed MVP. The [starter manifest](../package.json) includes type checking and building. Vitest, Playwright, application fixtures, and benchmark automation are planned work. This document defines the cases to implement.
+
+## Test levels
+
+| Level                       | Responsibility                                                                                                                                                                         | Scenarios            |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| Vitest unit                 | Parser mapping, identifier stability, schema differences, ordered references, dimensions, anchors, graph options, viewport math, serialization, migrations                             | AC-03, 06–11, 14     |
+| Vitest integration          | Monaco change events through store actions, parse recovery, reconciliation, fake timers, controllable worker replies, repository transactions, import validation and export boundaries | AC-01–07, 10–16      |
+| Playwright                  | Project lifecycle, real editor and canvas input, actual worker and IndexedDB, reload, downloaded files, network inspection, focus, themes, tablet viewport                             | AC-01–05, 07–18      |
+| Manual review and profiling | Visual clarity, crossing quality, touch hardware, keyboard use, contrast, performance traces                                                                                           | AC-08–11, 13, 17, 19 |
+
+Prefer deterministic assertions on scene data and downloaded content. Add browser screenshots for geometry, clipping, and theme checks. Use stable fonts and viewport sizes for visual comparisons. Exercise the real worker in the browser even when simulated replies cover race ordering.
+
+## Fixtures
+
+Build small fixtures with explicit expected snapshots. Keep each invalid variation separate so one failure cannot hide another.
+
+| Fixture           | Input and expected result                                                                                                                                                                                                                                                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Orders            | An enum `order_state` with `open` and `closed`. Table `customers` has `id int` (PK) then `name varchar(80)`. Table `orders` has `id int` (PK), `customer_id int` (FK), then `state order_state`. The only reference is `orders.customer_id > customers.id`.                                                                       |
+| Definitions       | A project definition, two namespaces each containing `users`, an alias, explicitly nullable, required and unspecified columns, a parameterized type, unique constraint, literal and expression defaults, incrementing PK, named index, and notes. Assert exact normalized values and source ranges when available.                |
+| Relationships     | Variants covering each operator and equivalent inline and standalone definitions. Include employee-to-manager self-reference, separate billing and shipping references to addresses, and an order line with composite FK `(tenant_id, order_id)` targeting `(tenant_id, id)`. Include `tenant_id` in the line's composite PK too. |
+| Text preservation | Comments, blank lines, mixed case, Unicode, CRLF, and an unsupported attribute variant. Compare source before and after storage and export.                                                                                                                                                                                       |
+| Faults            | Missing brace, unresolved table, unresolved column, unequal key lengths, unreadable bytes, markup-like notes, and files immediately below, at, and above the configured byte limit.                                                                                                                                               |
+| Restore           | An older versioned record, a newer unknown version, a missing last-opened project, partial positions, an invalid draft with recovery source, and a simulated aborted migration.                                                                                                                                                   |
+
+## End-to-end release journey
+
+1. Start in a fresh browser context. Create a project, enter Orders, and wait for a valid diagram and initial layout.
+2. Move the customers table. Record its world coordinates. Add a new column and remove and restore the reference. Check counts and position after each successful parse.
+3. Break the DBML. Verify the diagram stays visible and stale, wait for save, and reload. Correct the error and verify the notice clears.
+4. Request full layout, pan and zoom, wait for save, and record the new arrangement and view. Download DBML and PNG. Compare text and inspect the decoded image.
+5. Reload with the same browser storage. Verify project identity, source, arrangement, and viewport. Repeat the core editing flow with network requests blocked after startup.
+
+## Performance targets
+
+These are targets for measurement. No browser or library performance is assumed.
+
+| Measure            | Target                           | Observation                                                                     |
+| ------------------ | -------------------------------- | ------------------------------------------------------------------------------- |
+| Parse debounce     | Configurable within 300–500 ms   | Last keystroke to parse start                                                   |
+| Autosave debounce  | 500–1,000 ms                     | Last durable change to write start, excluding explicit Save                     |
+| Initial load       | Under 3 s                        | Cold navigation to usable editor and interactive empty workspace                |
+| Layout, 100 tables | Under 2 s                        | Measured graph preparation through accepted positions and rendered routes       |
+| Canvas interaction | 60 FPS target                    | Frame intervals during pan, wheel zoom, and drag                                |
+| Responsiveness     | Layout stays off the main thread | Trace worker activity and verify input gets processed while a layout is pending |
+
+## Benchmark protocol
+
+1. Pin a production build, lockfile, browser version, and machine. Record commit, CPU, RAM, OS, power mode, display refresh, resolution, device scale, and throttling. Proposed baseline is a local production preview in headed Chromium at 1440 × 900, scale 1, 60 Hz, and no artificial throttling. Agree on reference hardware before comparing releases.
+2. Generate deterministic DBML for 100 tables (typical), 500 (large), and 1,000 (stress). Number tables from zero. Each has an integer PK, two integer reference columns, and seven scalar text columns. For index i greater than zero, reference the preceding table. For i at least ten, also reference table i − 10. Expect 189, 989, and 1,989 references respectively. Store generator version and input checksum with the results.
+3. Measure cold load separately with cleared browser caches and storage. For diagram tests preload each fixture, allow fonts to settle, and run one unmeasured warm-up. Restore the same starting positions and viewport before each measured run. Use 10 measured runs per case and retain raw samples.
+4. Time graph preparation, worker round trip, worker calculation, result application, and next painted frame separately. Report end-to-end time without adding nested intervals twice. Replay a scripted 10-second interaction covering pan, zoom, and drag both at fit and at 100% zoom. During a separate pending layout, type and pan to check responsiveness.
+5. Report median and worst load and layout times, achieved FPS, p95 frame interval, main-thread long tasks, input delay, errors, and peak memory where available. Compare medians to time targets and note outliers. Treat 500 and 1,000 tables as scaling observations with no invented timing threshold.
+6. Test debounce boundaries with controlled timers. Confirm one invocation after a burst, immediate explicit save, and no obsolete commit. Compare with a browser trace to distinguish timer configuration from processing cost.
+
+## Release evidence
+
+For each scenario record build, fixture, browser, test identifier, outcome (pass, fail, blocked, or unverified), and evidence link. Include the automated report, visual and accessibility notes, anonymized synthetic traces, and any defect ID. Use synthetic projects in reports. Record the gap, owner, and release decision for each missed target. Retain the last comparable run for regression review.
