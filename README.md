@@ -86,6 +86,17 @@ bun lint
 
 ## Serving the production build
 
+Build and run the nginx image with Docker:
+
+```sh
+docker build -t myerd .
+docker run --rm -p 8080:80 myerd
+```
+
+Open http://localhost:8080.
+
+nginx serves `index.html` for paths without a matching file, so direct visits to app routes work without changing `index.html`.
+
 Vite loads Monaco Core separately from the UI and the DBML integration. The build emits Brotli copies of large JS and CSS assets. Enable precompressed file negotiation on the static host to serve the adjacent `.br` file to clients accepting Brotli. Return the original content type, `Content-Encoding: br`, and `Vary: Accept-Encoding`. Keep the original assets as fallbacks. Cache hashed assets independently of `index.html`.
 
 The DBML worker uses `@dbml/parse`. Imports reuse its validated snapshot and DBML downloads preserve the source, including comments and invalid drafts. Compatibility tests use `@dbml/core` outside the browser build. TanStack Hotkeys devtools load only during development.
