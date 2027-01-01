@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { provideNavigation } from '@/features/editor/composables/useEditorNavigation'
 import { ref, onScopeDispose } from 'vue'
 import Splitter from 'primevue/splitter'
 import SplitterPanel from 'primevue/splitterpanel'
@@ -7,6 +8,7 @@ import EditorPanel from '@/features/editor/components/EditorPanel.vue'
 
 defineEmits<{ settings: [] }>()
 const hidden = ref(false)
+provideNavigation(hidden)
 const small = window.matchMedia('(max-width: 650px)')
 const vertical = ref(small.matches)
 function resize() {

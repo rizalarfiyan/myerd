@@ -136,3 +136,99 @@ test('light theme PNG retains DBML colors, group frame and sticky card even when
   }, bytes.toString('base64'))
   expect(missing).toEqual([])
 })
+
+test('hover survives entering popover and double click selects the declaration', async ({
+  page,
+}) => {
+  const canvas = page.getByLabel('Diagram canvas')
+  const { positions, view } = await readProject(page)
+  const users = positions[JSON.stringify(['public', 'users'])]!
+  const position = {
+    x: view.x + (users.x + 72) * view.scale,
+    y: view.y + (users.y + 63) * view.scale,
+  }
+  await canvas.hover({ position })
+  const content = page.getByText('Unique user number', { exact: true })
+  await content.hover()
+  await page.waitForTimeout(400)
+  await expect(content).toBeVisible()
+  await canvas.dblclick({ position })
+  await expect(page.getByRole('textbox', { name: 'DBML editor' })).toBeFocused()
+  await expect(
+    page.getByText("id int [pk, note: 'Unique user number']".length + ' selected'),
+  ).toBeVisible()
+})
+
+test('pinning and collapse survive layout and reopening, including a mixed drag', async ({
+  page,
+}) => {
+  const canvas = page.getByLabel('Diagram canvas')
+  const { positions, view } = await readProject(page)
+  const user = JSON.stringify(['public', 'users']),
+    post = JSON.stringify(['public', 'posts'])
+  function header(id: string) {
+    const p = positions[id]!
+    return {
+      x: Math.round(view.x + (p.x + 60) * view.scale),
+      y: Math.round(view.y + (p.y + 22) * view.scale),
+    }
+  }
+  await canvas.click({ position: header(user) })
+  await page.keyboard.press('p')
+  await expect(page.getByRole('button', { name: 'Unpin selection' })).toBeVisible()
+  await page.keyboard.press('c')
+  await canvas.click({ position: header(post), modifiers: ['Shift'] })
+  const box = (await canvas.boundingBox())!
+  const start = header(post)
+  await page.mouse.move(box.x + start.x, box.y + start.y)
+  await page.mouse.down()
+  await page.mouse.move(box.x + start.x + 25, box.y + start.y + 80, { steps: 5 })
+  await page.mouse.up()
+  const moved = await readProject(page)
+  expect(moved.positions[user]).toEqual(positions[user])
+  expect(moved.positions[post]!.y).toBeCloseTo(positions[post]!.y + 80 / view.scale, 0)
+  await page.keyboard.press('a')
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  expect((await readProject(page)).positions).toEqual(moved.positions)
+  await page.getByTitle('Auto layout', { exact: true }).click()
+  await page.getByRole('button', { name: 'Apply layout' }).click()
+  await expect(page.getByText('Arranging…')).toHaveCount(0)
+  await expect(page.getByText(/Layout failed/)).toHaveCount(0)
+  await readProject(page)
+  await page.reload()
+  await expect(page.getByText('2 tables')).toBeVisible()
+  const restored = await readProject(page)
+  expect(restored.positions[user]).toEqual(positions[user])
+  expect(restored.collapsed).toEqual([user])
+  expect(restored.pinned).toEqual([user])
+})
+
+test('marquee selection moves both tables together and supports Escape', async ({ page }) => {
+  const canvas = page.getByLabel('Diagram canvas')
+  const { positions, view } = await readProject(page)
+  const rect = (await canvas.boundingBox())!
+  const pts = Object.values(positions)
+  const x = rect.x + view.x + Math.min(...pts.map((p) => p.x)) * view.scale
+  const y = rect.y + view.y + Math.min(...pts.map((p) => p.y)) * view.scale
+  await page.mouse.move(x - 16, y - 20)
+  await page.mouse.down()
+  await page.mouse.move(x + 400 * view.scale, y + 70 * view.scale, { steps: 4 })
+  await page.mouse.up()
+  async function drag(cancel: boolean) {
+    await page.mouse.move(x + 60, y + 20)
+    await page.mouse.down()
+    await page.mouse.move(x + 60, y + 100, { steps: 5 })
+    if (cancel) await page.keyboard.press('Escape')
+    await page.mouse.up()
+  }
+  await drag(false)
+  const moved = await readProject(page)
+  for (const [id, p] of Object.entries(positions))
+    expect(moved.positions[id]!.y).toBeCloseTo(p.y + 80 / view.scale, 0)
+  await page.mouse.move(x + 60, y + 100)
+  await page.mouse.down()
+  await page.mouse.move(x + 60, y + 140, { steps: 5 })
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  expect((await readProject(page)).positions).toEqual(moved.positions)
+})

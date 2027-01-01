@@ -75,6 +75,7 @@ test('every arrangement menu item completes without losing the schema', async ({
   for (const name of ['Compact', 'Snowflake', 'Pipeline', 'Left to right']) {
     await page.getByRole('button', { name: 'Arrange tables' }).click()
     await page.getByRole('menuitem', { name, exact: true }).click()
+    await page.getByRole('button', { name: 'Apply layout' }).click()
     await expect(page.getByText('Arranging…')).toHaveCount(0)
     await expect(page.getByText(/Layout failed/)).toHaveCount(0)
     await expect(page.getByText('6 tables')).toBeVisible()
@@ -102,6 +103,7 @@ test('Monaco select-next, multi-cursor, comment, snippet and editor preferences'
   await expect(page.locator('.suggest-widget.visible')).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByTitle('Settings', { exact: true }).click()
+  await page.getByRole('tab', { name: 'Editor', exact: true }).click()
   await page.getByRole('spinbutton', { name: 'Font size (px)' }).fill('16')
   await page.getByText('Save settings').click()
   await expect(page.locator('.view-lines')).toHaveCSS('font-size', '16px')
@@ -130,4 +132,88 @@ test('only the interaction layer redraws during a table drag', async ({ page }) 
   const canvas = page.getByLabel('Diagram canvas')
   await focusTable(canvas, 'users')
   await measureDrag(canvas)
+})
+
+test('enum values are inspectable and relationship highlighting toggles', async ({ page }) => {
+  const canvas = page.getByLabel('Diagram canvas')
+  await focusTable(canvas, 'orders')
+  const box = (await canvas.boundingBox())!
+  await canvas.hover({ position: { x: box.width / 2, y: box.height / 2 + 24 } })
+  await expect(page.getByText('Enum values')).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: 'delivered' })).toBeVisible()
+  await canvas.focus()
+  await page.keyboard.press('r')
+  await expect(page.getByRole('button', { name: 'Highlight relationships' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  )
+})
+test('fixed editor theme, TODO tokens and undoable toolbar snippets', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.getByTitle('Settings', { exact: true }).click()
+  await page.getByRole('tab', { name: 'Appearance' }).click()
+  for (const [name, value] of [
+    ['Editor appearance', 'Always light'],
+    ['Light preset', 'Ivory'],
+  ] as const) {
+    await page.getByRole('combobox', { name }).click()
+    await page.getByRole('option', { name: value }).click()
+  }
+  await page.getByText('Save settings').click()
+  const background = page.locator('.monaco-editor .monaco-editor-background').first()
+  await expect(background).toHaveCSS('background-color', 'rgb(255, 249, 234)')
+  await page.getByTitle('Switch theme').click()
+  await page.reload()
+  await expect(background).toHaveCSS('background-color', 'rgb(255, 249, 234)')
+  await page.getByRole('button', { name: 'More diagram tools' }).click()
+  await page.getByRole('menuitem', { name: 'Insert note' }).click()
+  await expect(page.getByText('8 selected')).toBeVisible()
+  await expect(page.locator('.view-lines').getByText('TODO', { exact: true })).toHaveCSS(
+    'font-weight',
+    '700',
+  )
+  await page.keyboard.press('Control+z')
+  await expect(page.locator('.view-lines')).not.toContainText('todoNote')
+  expect(errors).toEqual([])
+})
+
+test('direct relationships animate on the overlay and respect reduced motion', async ({ page }) => {
+  const canvas = page.getByLabel('Diagram canvas')
+  await focusTable(canvas, 'orders')
+  const changing = () =>
+    canvas.evaluate(async (el) => {
+      const layer = el.querySelector<HTMLCanvasElement>('canvas[data-layer=interaction]')!
+      const raf = () => new Promise((resolve) => requestAnimationFrame(resolve))
+      await raf()
+      await raf()
+      const first = layer.toDataURL()
+      for (let i = 0; i < 4; i++) await raf()
+      return first !== layer.toDataURL()
+    })
+  await expect.poll(changing).toBe(true)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect.poll(changing).toBe(false)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await expect.poll(changing).toBe(true)
+  await page.keyboard.press('r')
+  await expect.poll(changing).toBe(false)
+})
+test('task tags are scoped to comments and notes and can be disabled', async ({ page }) => {
+  const input = page.getByRole('textbox', { name: 'DBML editor' })
+  await input.focus()
+  await page.keyboard.press('Control+Home')
+  await page.keyboard.insertText(
+    "// FIXME: test\n/* BUG */\nTable TODO {\n id int [note: 'HACK: review']\n}\n",
+  )
+  const lines = page.locator('.view-lines')
+  for (const tag of ['FIXME', 'BUG', 'HACK'])
+    await expect(lines.getByText(tag, { exact: true })).toHaveCSS('font-weight', '700')
+  await expect(lines.getByText('TODO', { exact: true })).not.toHaveCSS('font-weight', '700')
+  await page.getByTitle('Settings', { exact: true }).click()
+  await page.getByRole('tab', { name: 'Highlighting' }).click()
+  await page.getByText('TODO highlighting').click()
+  await page.getByText('Save settings').click()
+  await expect(lines.getByText('FIXME', { exact: true })).toHaveCount(0)
+  await expect(lines).toContainText('FIXME')
 })

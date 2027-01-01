@@ -4,10 +4,10 @@ import { IconTable, IconRelationManyToMany, IconList, IconPointFilled } from '@t
 import AppStatusBar from '@/components/layout/AppStatusBar.vue'
 import { useSchemaStore } from '@/features/editor/stores/schema'
 import { useDiagramStore } from '../stores/diagram'
-import { useWorkspaceSession } from '@/composables/useWorkspaceSession'
+import { useArrangeRequest } from '../composables/useArrangeRequest'
 const diagram = useDiagramStore(),
   schema = useSchemaStore()
-const { layout } = useWorkspaceSession()
+const { retry } = useArrangeRequest()
 function formatCount(name: string, count: number) {
   return count + ' ' + name + (count === 1 ? '' : 's')
 }
@@ -23,7 +23,12 @@ const counts = computed(() => [
       <component :is="stat.icon" :size="15" />
       {{ formatCount(stat.name, stat.count) }}
     </span>
-    <button v-if="diagram.layout" class="ml-auto" @click="layout.arrange()">
+    <button
+      v-if="diagram.layout"
+      class="ml-auto"
+      :disabled="diagram.layout === 'Arranging…'"
+      @click="retry"
+    >
       {{ diagram.layout }}
     </button>
     <span v-else class="ml-auto hidden items-center gap-1 lg:flex"

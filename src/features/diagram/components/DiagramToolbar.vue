@@ -1,20 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import {
-  IconPointer,
-  IconHandStop,
-  IconSitemap,
-  IconSearch,
-  IconGridDots,
-  IconTags,
-  IconMap,
-} from '@tabler/icons-vue'
+import { IconPointer, IconHandStop, IconSitemap, IconSearch } from '@tabler/icons-vue'
 import ArrangementMenu from './ArrangementMenu.vue'
 import Toolbar from 'primevue/toolbar'
 import Button from 'primevue/button'
-import ToggleButton from 'primevue/togglebutton'
+import DiagramTools from './DiagramTools.vue'
 import AppIconButton from '@/components/ui/AppIconButton.vue'
-import { useWorkspaceSession } from '@/composables/useWorkspaceSession'
+import { useDiagramCommands } from '../composables/useDiagramCommands'
 import { useEditorStore } from '@/features/editor/stores/editor'
 import { useDiagramStore } from '../stores/diagram'
 import { useViewportStore } from '../stores/viewport'
@@ -24,15 +16,11 @@ const selection = useSelectionStore(),
   diagram = useDiagramStore(),
   editor = useEditorStore(),
   viewport = useViewportStore()
-const { layout } = useWorkspaceSession()
+const commands = useDiagramCommands()
 const disabled = computed(() => !diagram.boxes.length || editor.parsing || !!editor.error)
-const toggles = [
-  { key: 'grid', label: 'Toggle grid', icon: IconGridDots },
-  { key: 'labels', label: 'Relationship labels', icon: IconTags },
-  { key: 'mini', label: 'Toggle minimap', icon: IconMap },
-] as const
 function mode(pan: boolean) {
-  selection.pan = pan
+  if (pan) commands.pan()
+  else commands.select()
   emit('focus')
 }
 </script>
@@ -42,10 +30,17 @@ function mode(pan: boolean) {
       <AppIconButton
         :icon="IconPointer"
         label="Select"
+        shortcut="V"
         :active="!selection.pan"
         @click="mode(false)"
       />
-      <AppIconButton :icon="IconHandStop" label="Pan" :active="selection.pan" @click="mode(true)" />
+      <AppIconButton
+        :icon="IconHandStop"
+        label="Pan"
+        shortcut="H"
+        :active="selection.pan"
+        @click="mode(true)"
+      />
     </template>
     <template #center>
       <div class="flex items-center border-x border-line px-1">
@@ -53,31 +48,20 @@ function mode(pan: boolean) {
           text
           severity="secondary"
           title="Auto layout"
+          v-tooltip.bottom="'Auto layout (A)'"
           aria-label="Auto layout"
           class="h-8 px-2 text-[13px]"
           :disabled="disabled"
-          @click="layout.arrange()"
+          @click="commands.layout()"
         >
-          <IconSitemap :size="17" /><span class="hidden lg:inline">Auto layout</span>
+          <IconSitemap :size="17" /><span v-if="viewport.size.width > 480">Auto layout</span>
         </Button>
         <ArrangementMenu :disabled="disabled" @settings="emit('settings')" />
       </div>
     </template>
     <template #end>
       <AppIconButton label="Search tables" :icon="IconSearch" @click="emit('search')" />
-      <ToggleButton
-        v-for="item in toggles"
-        :key="item.key"
-        v-tooltip.bottom="item.label"
-        :aria-label="item.label"
-        :model-value="viewport[item.key]"
-        @update:model-value="viewport.toggle(item.key)"
-        unstyled
-        class="grid size-8 place-items-center rounded-lg hover:bg-emphasis"
-        :class="viewport[item.key] ? 'text-primary' : 'text-muted'"
-      >
-        <component :is="item.icon" :size="18" />
-      </ToggleButton>
+      <DiagramTools @focus="emit('focus')" />
     </template>
   </Toolbar>
 </template>

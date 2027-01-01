@@ -5,7 +5,12 @@ import { bounds, type Box } from './geometry'
 export type Frame = Box & Point & { group: TableGroup; color: string }
 export type Card = Box & { note: StickyNote; lines: string[] }
 
-export function frames(groups: TableGroup[], boxes: Box[], positions: Positions): Frame[] {
+export function frames(
+  groups: TableGroup[],
+  boxes: Box[],
+  positions: Positions,
+  padding = 16,
+): Frame[] {
   const byId = new Map(boxes.map((b) => [b.id, b]))
   return groups.flatMap((group) => {
     const members = group.members.flatMap((id) => byId.get(id) ?? [])
@@ -16,10 +21,10 @@ export function frames(groups: TableGroup[], boxes: Box[], positions: Positions)
         id: group.id,
         group,
         color: group.color ?? '#6488ed',
-        x: rect.x - 16,
-        y: rect.y - 38,
-        width: rect.width + 32,
-        height: rect.height + 54,
+        x: rect.x - padding,
+        y: rect.y - padding - 22,
+        width: rect.width + padding * 2,
+        height: rect.height + padding * 2 + 22,
       },
     ]
   })

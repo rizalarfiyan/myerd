@@ -9,8 +9,12 @@ import { drawTable } from '../rendering/paint'
 import { drawGroup, drawNote } from '../rendering/annotations'
 import { createScene, type ElementSpec } from '../rendering/scene'
 
+import { useDocumentVisibility, usePreferredReducedMotion } from '@vueuse/core'
+import { drawPin } from '../rendering/overlay'
 const zero = { x: 0, y: 0 }
 export function useCanvasScene() {
+  const visibility = useDocumentVisibility(),
+    motion = usePreferredReducedMotion()
   const stageRef = shallowRef<VueKonvaRef<Stage>>()
   const scene = shallowRef<ReturnType<typeof createScene>>()
   const diagram = useDiagramStore(),
@@ -34,7 +38,8 @@ export function useCanvasScene() {
     { flush: 'post' },
   )
   const specs = computed<ElementSpec[]>(() => {
-    const dark = settings.dark
+    const dark = settings.dark,
+      locked = diagram.locked
     const result: ElementSpec[] = diagram.tables.map(({ box, table, color }) => ({
       box,
       // Keep rasters across unrelated edits. Source ranges and positions never affect pixels.
@@ -43,15 +48,24 @@ export function useCanvasScene() {
         color,
         table.headerColor,
         box.width,
-        table.columns.map((c) => [c.name, c.type, c.pk, c.fk, !!c.note]),
+        box.height,
+        box.metadata,
+        locked.has(box.id),
+        table.columns.map((c) => [c.name, c.type, c.pk, c.fk, !!c.note, c.required, c.enumId]),
       ]),
-      paint: (c) => drawTable(c, table, box, zero, color, dark, false),
+      paint: (c) => {
+        drawTable(c, table, box, zero, color, dark, false)
+        if (locked.has(box.id)) drawPin(c, box.width - 44, '#087d73')
+      },
     }))
     for (const card of diagram.cards)
       result.push({
         box: card,
-        appearance: JSON.stringify([card.note.color, card.lines]),
-        paint: (c) => drawNote(c, card, zero),
+        appearance: JSON.stringify([card.note.color, card.lines, locked.has(card.id)]),
+        paint: (c) => {
+          drawNote(c, card, zero)
+          if (locked.has(card.id)) drawPin(c, card.width - 18, '#087d73')
+        },
       })
     return result
   })
@@ -70,10 +84,14 @@ export function useCanvasScene() {
   watchPostEffect(() => {
     const column = selection.column
     const table = diagram.tables.find((t) => t.box.id === selection.selected)
-    scene.value?.select(
-      selection.selected,
-      table?.table.columns.findIndex((c) => c.id === column) ?? -1,
-    )
+    scene.value?.select({
+      ids: new Set(selection.ids),
+      primary: selection.selected,
+      relationship: selection.relationship,
+      column: table?.table.columns.findIndex((c) => c.id === column) ?? -1,
+      highlight: settings.highlight,
+      animate: settings.animate && motion.value !== 'reduce' && visibility.value === 'visible',
+    })
   })
   return { stageRef, scene }
 }

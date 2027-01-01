@@ -43,6 +43,9 @@ for (const count of [100, 500, 1000]) {
     const canvas = page.getByLabel('Diagram canvas')
     await focusTable(canvas, 't0')
     const drag = await measureDrag(canvas, 60)
-    console.log({ count, boot, importMs: parsed - start, initialLayoutMs, drag })
+    await canvas.focus()
+    await page.keyboard.press('Control+a')
+    const multi = await measureDrag(canvas, 60)
+    console.log({ count, boot, importMs: parsed - start, initialLayoutMs, drag, multi })
   })
 }

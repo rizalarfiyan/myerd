@@ -28,7 +28,7 @@ test('v1 projects round-trip through independent stores without leaking transien
     options: { direction: 'DOWN' as const, spacing: 30, gap: 60, padding: 10 },
   }
   record.restore(legacy, false)
-  useSelectionStore().selected = 'a'
+  useSelectionStore().choose(['a'])
   expect(record.snapshot()).toEqual({ ...legacy, updated: expect.any(Number) })
   useEditorStore().source = 'draft'
   expect(legacy.source).toBe('Table a {')

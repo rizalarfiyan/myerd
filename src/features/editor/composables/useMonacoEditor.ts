@@ -1,6 +1,11 @@
 import { onMounted, onBeforeUnmount, watch, type Ref } from 'vue'
-import * as monaco from 'monaco-editor-core/esm/vs/editor/editor.api'
-import { registerDbml } from '../languages/dbml'
+import * as runtime from '../config/runtime.js'
+import type * as monaco from 'monaco-editor-core/esm/vs/editor/editor.api'
+import { registerDbml, configureTags } from '../languages/dbml/register'
+import { baseOptions, editorOptions } from '../config/options'
+import { applyTheme, definePreset } from '../themes/registry'
+import { themeName } from '../themes/catalog'
+import { useEditorNavigation } from './useEditorNavigation'
 import { useEditorStore } from '../stores/editor'
 import { useSettingsStore } from '@/features/settings/stores/settings'
 import { useWorkspaceSession } from '@/composables/useWorkspaceSession'
@@ -10,18 +15,10 @@ export function useMonacoEditor(el: Ref<HTMLElement | undefined>) {
   const settings = useSettingsStore()
   const { edit } = useWorkspaceSession()
   let editor: monaco.editor.IStandaloneCodeEditor
-  function options(): monaco.editor.IEditorOptions {
-    return {
-      fontSize: settings.fontSize,
-      lineHeight: settings.fontSize + 10,
-      wordWrap: settings.wrap ? 'on' : 'off',
-      lineNumbers: settings.lineNumbers ? 'on' : 'off',
-      multiCursorModifier: 'alt',
-      columnSelection: false,
-      selectionHighlight: true,
-      dragAndDrop: true,
-    }
-  }
+  const options = () => editorOptions(settings)
+  const theme = () => themeName(settings)
+  watch(theme, (name) => applyTheme(name))
+  watch(() => settings.tags, configureTags)
   watch(options, (value) => editor.updateOptions(value))
   watch(
     () => settings.tabSize,
@@ -29,13 +26,13 @@ export function useMonacoEditor(el: Ref<HTMLElement | undefined>) {
   )
   function markers() {
     const e = state.error
-    monaco.editor.setModelMarkers(
+    runtime.setModelMarkers(
       editor.getModel()!,
       'dbml',
       e
         ? [
             {
-              severity: monaco.MarkerSeverity.Error,
+              severity: runtime.MarkerSeverity.Error,
               message: e.message,
               startLineNumber: e.line,
               startColumn: e.column,
@@ -47,33 +44,15 @@ export function useMonacoEditor(el: Ref<HTMLElement | undefined>) {
     )
   }
   onMounted(() => {
-    registerDbml()
-    editor = monaco.editor.create(el.value!, {
+    registerDbml(settings.tags)
+    definePreset(theme())
+    editor = runtime.create(el.value!, {
       value: state.source,
       language: 'dbml',
-      theme: settings.dark ? 'night' : 'day',
-      automaticLayout: true,
-      fontFamily: 'JetBrains Mono,monospace',
+      ...baseOptions,
       ...options(),
-      fontLigatures: false,
-      minimap: { enabled: false },
-      lineNumbersMinChars: 3,
-      scrollBeyondLastLine: false,
       tabSize: settings.tabSize,
-      insertSpaces: true,
-      detectIndentation: false,
-      folding: false,
-      renderLineHighlight: 'line',
-      lineDecorationsWidth: 16,
-      overviewRulerLanes: 0,
-      padding: { top: 15, bottom: 22 },
-      scrollbar: { verticalScrollbarSize: 7, horizontalScrollbarSize: 7 },
-      bracketPairColorization: { enabled: false },
-      stickyScroll: { enabled: false },
-      wordBasedSuggestions: 'off',
-      autoIndent: 'full',
-      ariaLabel: 'DBML editor',
-      fixedOverflowWidgets: true,
+      theme: theme(),
     })
     editor.onDidChangeModelContent(() => edit(editor.getValue()))
     editor.onDidChangeCursorPosition(({ position: p }) =>
@@ -87,12 +66,9 @@ export function useMonacoEditor(el: Ref<HTMLElement | undefined>) {
       )
     })
     markers()
-    document.fonts.ready.then(() => monaco.editor.remeasureFonts())
+    document.fonts.ready.then(() => runtime.remeasureFonts())
   })
-  watch(
-    () => settings.dark,
-    (d) => monaco.editor.setTheme(d ? 'night' : 'day'),
-  )
+  useEditorNavigation(() => editor)
   watch(() => state.error, markers)
   onBeforeUnmount(() => editor?.dispose())
   return {

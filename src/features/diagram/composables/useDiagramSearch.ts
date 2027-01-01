@@ -38,8 +38,7 @@ export function useDiagramSearch() {
   function setHidden(ids: string[]) {
     layout.cancel()
     diagram.hidden = ids
-    selection.selected = ''
-    selection.column = ''
+    selection.choose()
   }
   function toggle(ids: string[]) {
     const next = new Set(diagram.hidden)
@@ -54,8 +53,12 @@ export function useDiagramSearch() {
     if (!row) return
     const id = row.ids[0]!
     if (diagram.excluded.has(id)) toggle([id])
-    selection.selected = id
-    selection.column = row.column ?? ''
+    if (row.column && diagram.collapsed.includes(id)) {
+      layout.cancel()
+      diagram.collapsed = diagram.collapsed.filter((key) => key !== id)
+      diagram.routes = {}
+    }
+    selection.choose([id], row.column)
     index.value = Math.max(0, matches.value.indexOf(row))
     focusTable(id, row.column)
   }

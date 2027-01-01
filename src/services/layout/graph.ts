@@ -1,5 +1,5 @@
 import type { ElkNode, ElkExtendedEdge } from 'elkjs/lib/elk.bundled'
-import { anchor, type Box } from '@/domain/diagram/geometry'
+import { portY, type Box } from '@/domain/diagram/geometry'
 import type { Options, Positions } from '@/domain/diagram/types'
 import type { Relation } from '@/domain/schema/types'
 
@@ -9,6 +9,7 @@ export function graph(boxes: Box[], refs: Relation[], opts: Options): ElkNode {
     ports: [],
     layoutOptions: { 'elk.portConstraints': 'FIXED_POS' },
   }))
+  const nodesById = new Map(boxes.map((b) => [b.id, b]))
   const nodes = new Map(children.map((n) => [n.id, n]))
   const edges: ElkExtendedEdge[] = []
   function port(table: string, index: number, east: boolean) {
@@ -21,7 +22,7 @@ export function graph(boxes: Box[], refs: Relation[], opts: Options): ElkNode {
         width: 0,
         height: 0,
         x: east ? node.width : 0,
-        y: anchor(index),
+        y: portY(nodesById.get(table)!, index),
         layoutOptions: { 'elk.port.side': side },
       })
     return id

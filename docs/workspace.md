@@ -46,7 +46,7 @@ Keep source validity, layout progress, and save status independent. A saved draf
 
 ## Move a table
 
-Select a table and drag its header. The table follows the pointer at the current zoom. Attached lines move with it. Releasing commits one position change. Selecting a line highlights that relationship. Clicking empty space or pressing Escape clears selection. Pan mode moves the view without changing any table coordinates. Auto-layout moves visible tables only. The main button follows the layout direction in Settings. Its arrow offers four arrangements.
+Select a table and drag its header. The table follows the pointer at the current zoom. Attached lines move with it. Releasing commits one position change. Selecting a line highlights that relationship. Clicking empty space or pressing Escape clears selection. Pan mode moves the view without changing any table coordinates. Use Shift or Ctrl/Cmd + click to toggle individual tables or sticky notes. Drag a rectangle over empty canvas space to select intersecting elements. Drag any unlocked member to move the selection together. Pinning persists across sessions. Manual auto-layout asks for confirmation and moves only visible, unpinned tables. Saving preferences leaves positions intact. The main button follows the layout direction in Settings. Its arrow offers four arrangements.
 
 | Arrangement   | Behavior                                                                                                              |
 | ------------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -67,28 +67,44 @@ Use `[headercolor: #d35400]` on a table and `[color: #aabbcc]` on a reference. A
 
 A top-level `Note` creates a draggable card. Edit text in DBML and keep the name to retain its saved position. New cards appear to the right of the diagram. Press **F** to fit the full diagram including notes. PNG includes visible groups, colors and cards. DBML export preserves the source, while manual positions stay in the local project.
 
+### Inspect and edit
+
+Hover a row to inspect its type, keys, explicit nullability, note and enum values. Move into the popover to read or scroll longer text. The exclamation mark indicates an explicit `NOT NULL` and E indicates an enum. Double-click selects the column declaration in Monaco. If the current draft is invalid or still parsing, wait for a valid result before navigating.
+
+The header chevron collapses a table to its name and column count. Its connections attach to the header until expanded. Group frames follow visible table bounds and the configured padding. Choosing a column in the explorer expands its table. **More diagram tools** inserts a note or a group with the selected table names as an undoable editor change.
+
+### Settings
+
+Choose **Appearance** to follow the app theme or keep a fixed dark or light Monaco theme. Choose a separate preset for each mode. **Highlighting** controls TODO, FIXME, BUG, HACK, NOTE, IMPORTANT and OPTIMIZE tags in comments and note text. It also controls direct relationship emphasis and motion. Reduced motion keeps the emphasis static. **Diagram** controls metadata indicators, group padding and project annotation visibility. **Layout** stores options for the next arrangement.
+
 ## Keyboard and pointer controls
 
 Route input to the focused pane. Let an open dialog or editor widget consume Escape first. Canvas shortcuts must leave text entry intact.
 
-| Focus     | Input                                                 | Effect                             |
-| --------- | ----------------------------------------------------- | ---------------------------------- |
-| Workspace | Ctrl/Cmd + S                                          | Save the current draft immediately |
-| Editor    | Ctrl/Cmd + Z, Ctrl/Cmd + Shift + Z                    | Undo, redo source edits            |
-| Editor    | Ctrl/Cmd + F                                          | Find text, with replace available  |
-| Canvas    | Middle-button drag, Space + drag, or drag in pan mode | Pan the viewport                   |
-| Editor    | Ctrl/Cmd + D, Ctrl/Cmd + Shift + L                    | Select next or all occurrences     |
-| Editor    | Ctrl/Cmd + L, Ctrl/Cmd + /                            | Select line or toggle comment      |
-| Editor    | Alt + click                                           | Add cursor                         |
-| Canvas    | Wheel, trackpad or arrow keys                         | Pan horizontally and vertically    |
-| Canvas    | Shift + wheel                                         | Pan horizontally                   |
-| Canvas    | Ctrl/Cmd + wheel                                      | Zoom at the pointer                |
-| Canvas    | G, M, ?                                               | Toggle grid, minimap or open help  |
-| Canvas    | F                                                     | Fit all tables and routes          |
-| Canvas    | 0                                                     | Reset zoom to 100%                 |
-| Canvas    | + or -                                                | Zoom in or out                     |
-| Canvas    | Escape                                                | Clear selection                    |
-| Canvas    | Ctrl/Cmd + Shift + F                                  | Search tables or columns           |
+| Focus     | Input                                                 | Effect                                     |
+| --------- | ----------------------------------------------------- | ------------------------------------------ |
+| Workspace | Ctrl/Cmd + S                                          | Save the current draft immediately         |
+| Editor    | Ctrl/Cmd + Z, Ctrl/Cmd + Shift + Z                    | Undo, redo source edits                    |
+| Editor    | Ctrl/Cmd + F                                          | Find text, with replace available          |
+| Canvas    | Middle-button drag, Space + drag, or drag in pan mode | Pan the viewport                           |
+| Editor    | Ctrl/Cmd + D, Ctrl/Cmd + Shift + L                    | Select next or all occurrences             |
+| Editor    | Ctrl/Cmd + L, Ctrl/Cmd + /                            | Select line or toggle comment              |
+| Editor    | Alt + click                                           | Add cursor                                 |
+| Canvas    | Wheel, trackpad or arrow keys                         | Pan horizontally and vertically            |
+| Canvas    | Shift + wheel                                         | Pan horizontally                           |
+| Canvas    | Ctrl/Cmd + wheel                                      | Zoom at the pointer                        |
+| Canvas    | G, M, ?                                               | Toggle grid, minimap or open help          |
+| Canvas    | F                                                     | Fit all tables and routes                  |
+| Canvas    | 0                                                     | Reset zoom to 100%                         |
+| Canvas    | + or -                                                | Zoom in or out                             |
+| Canvas    | V, H                                                  | Select or pan mode                         |
+| Canvas    | A                                                     | Confirm automatic layout                   |
+| Canvas    | P, C                                                  | Pin selection or collapse tables           |
+| Canvas    | N, B                                                  | Toggle notes or group frames               |
+| Canvas    | R, L                                                  | Toggle relationship highlighting or labels |
+| Canvas    | Ctrl/Cmd + A                                          | Select visible tables and cards            |
+| Canvas    | Escape                                                | Cancel drag or clear selection             |
+| Canvas    | Ctrl/Cmd + Shift + F                                  | Search tables or columns                   |
 
 Zoom normally ranges from 10% to 300%. The lower bound decreases when a larger diagram requires a smaller fit scale. Panning keeps part of the diagram bounds within reach. The reset control restores the default origin and 100% scale. The 0 shortcut keeps the current center. Fit on an empty diagram leaves the view unchanged.
 

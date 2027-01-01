@@ -1,6 +1,15 @@
+import { themes } from '@/features/editor/themes/catalog'
 import { defineStore } from 'pinia'
 
 const defaults = {
+  appearance: 'Follow application',
+  darkPreset: 'MyERD Dark',
+  lightPreset: 'MyERD Light',
+  tags: true,
+  highlight: true,
+  animate: true,
+  metadata: true,
+  groupPadding: 16,
   dark: true,
   delay: 350,
   limit: 5,
@@ -21,13 +30,28 @@ export const generalFields = [
   { id: 'scrollSpeed', label: 'Scroll speed (%)', min: 25, max: 300 },
 ] as const
 
+export const diagramFields = [
+  { id: 'groupPadding', label: 'Group padding (px)', min: 6, max: 100 },
+] as const
 export function preferences(saved: Record<string, unknown>) {
   const values = { ...defaults }
-  for (const id of ['dark', 'wrap', 'lineNumbers'] as const) {
+  for (const id of ['appearance', 'darkPreset', 'lightPreset'] as const) {
+    const v = saved[id]
+    if (typeof v === 'string' && themes[id].includes(v)) values[id] = v
+  }
+  for (const id of [
+    'dark',
+    'wrap',
+    'lineNumbers',
+    'tags',
+    'highlight',
+    'animate',
+    'metadata',
+  ] as const) {
     const value = saved[id]
     if (typeof value === 'boolean') values[id] = value
   }
-  for (const { id, min, max } of [...editorFields, ...generalFields]) {
+  for (const { id, min, max } of [...editorFields, ...generalFields, ...diagramFields]) {
     const value = saved[id]
     if (typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max)
       values[id] = value

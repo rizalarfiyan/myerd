@@ -155,3 +155,15 @@ Open the explorer with the toolbar or Ctrl/Cmd + Shift + F on the canvas. Switch
 **Isolate redraws while dragging** · DGM-009, PERF-001
 
 Drag a table with multiple references, including a self-reference and a composite key. All its attached lines follow the moving table. Unrelated lines and other tables remain stationary. Between the initial layer transfer and drop, the [drag probe](../e2e/drag.ts) must count redraws only on the interaction layer. Confirm the minimap and group bounds update after drop.
+
+### AC-23
+
+**Inspect and fold tables** · DGM-011, DGM-012, DGM-015
+
+Hover a constrained enum column, move into the popover and inspect its values and notes. Double-click the row to select its declaration in Monaco. Collapse the table and verify that references terminate at the header and that group bounds shrink with padding. Reveal a column through search to expand the table. Check that only direct relationships animate during selection, and that reduced motion and the highlight toggle both stop animation.
+
+### AC-24
+
+**Select and pin items** · DGM-016, CVS-009
+
+Select tables and cards using both a rectangle and modifier clicks. Pin one and drag a mixed selection. The pinned item stays fixed and the other elements keep their relative separation. Cancel a drag and verify the original positions. Cancel a manual layout, then confirm each arrangement and reopen the project. Pinned items retain their positions, and each table retains its expansion state.

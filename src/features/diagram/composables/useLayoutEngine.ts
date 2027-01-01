@@ -17,6 +17,7 @@ export function useLayoutEngine() {
   const { fitAll } = useCanvasNavigation()
   let worker: Worker | undefined
   let request = 0
+  let last: { mode: Arrangement; direction: typeof diagram.options.direction } | undefined
 
   function cancel() {
     request++
@@ -50,6 +51,7 @@ export function useLayoutEngine() {
   } = {}) {
     if (!diagram.boxes.length || editor.parsing || editor.error) return
     cancel()
+    last = { mode, direction }
     const id = request
     diagram.layout = 'Arranging…'
     const before = viewport.view
@@ -84,6 +86,9 @@ export function useLayoutEngine() {
         mode,
         input: {
           boxes: diagram.boxes,
+          pins: [...diagram.boxes, ...diagram.cards]
+            .filter((b) => diagram.locked.has(b.id))
+            .map((b) => ({ ...b, ...(diagram.positions[b.id] ?? diagram.notePositions[b.id]) })),
           refs: diagram.refs,
           groups: schema.snapshot.groups.map((g) => g.members),
           options: { ...diagram.options, direction },
@@ -97,5 +102,5 @@ export function useLayoutEngine() {
       failed()
     }
   }
-  return { arrange, cancel }
+  return { arrange, cancel, last: () => last }
 }

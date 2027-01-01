@@ -1,10 +1,18 @@
+import { useDiagramCommands } from './useDiagramCommands'
 import { useHotkey } from '@tanstack/vue-hotkeys'
 import type { Ref } from 'vue'
-import { useSelectionStore } from '../stores/selection'
-import { useViewportStore } from '../stores/viewport'
-import { useCanvasNavigation } from './useCanvasNavigation'
 
 export const shortcuts = [
+  ['select', 'V', 'Select'],
+  ['pan', 'H', 'Pan mode'],
+  ['layout', 'A', 'Auto layout'],
+  ['pin', 'P', 'Pin or unpin'],
+  ['collapse', 'C', 'Collapse or expand'],
+  ['notes', 'N', 'Toggle notes'],
+  ['groups', 'B', 'Toggle groups'],
+  ['highlight', 'R', 'Highlight relationships'],
+  ['labels', 'L', 'Relationship labels'],
+  ['all', 'Mod+A', 'Select all'],
   ['fit', 'F', 'Fit diagram'],
   ['reset', '0', 'Reset zoom'],
   ['zoomIn', '+', 'Zoom in'],
@@ -24,24 +32,8 @@ export function useCanvasShortcuts(
   space: Ref<boolean>,
   emit: (name: 'search' | 'help') => void,
 ) {
-  const selection = useSelectionStore()
-  const viewport = useViewportStore()
-  const { zoomBy, fitAll, pan } = useCanvasNavigation()
   const actions = {
-    fit: fitAll,
-    reset: () => zoomBy(1 / viewport.view.scale),
-    zoomIn: () => zoomBy(1.15),
-    zoomOut: () => zoomBy(1 / 1.15),
-    left: () => pan(-48, 0),
-    right: () => pan(48, 0),
-    up: () => pan(0, -48),
-    down: () => pan(0, 48),
-    clear: () => {
-      selection.selected = ''
-      selection.column = ''
-    },
-    grid: () => viewport.toggle('grid'),
-    minimap: () => viewport.toggle('mini'),
+    ...useDiagramCommands(),
     search: () => emit('search'),
     help: () => emit('help'),
   }

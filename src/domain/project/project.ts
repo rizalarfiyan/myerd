@@ -20,4 +20,11 @@ export function project(name: string, source = '') {
     version: 1,
   }
 }
-export type Project = ReturnType<typeof project> & { hidden?: string[]; notePositions?: Positions }
+export type Project = ReturnType<typeof project> & {
+  collapsed?: string[]
+  pinned?: string[]
+  showNotes?: boolean
+  showGroups?: boolean
+  hidden?: string[]
+  notePositions?: Positions
+}

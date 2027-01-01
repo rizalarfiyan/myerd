@@ -10,12 +10,15 @@ Run `bun install` and `bun run dev`. Open the local URL printed by Vite.
 
 - The first visit opens an editable E-commerce example. Click the project name to create a blank project, switch projects, duplicate, rename, or delete.
 - Edit the DBML. Use Ctrl/Cmd + F to find and replace. Use Ctrl + Space to request snippets.
+- Hover a column for constraints, notes and enum values. Double-click it to select its DBML declaration. Use the header chevron to collapse or expand a table.
+- Shift or Ctrl/Cmd + click to select multiple items, or drag a rectangle across them. Press **P** to pin the selection, **C** to collapse or expand tables, and **R** to toggle relationship highlighting.
 - Drag a table to reposition it. Pan with Space + drag or the middle button. Scroll to pan, Shift + scroll to pan horizontally, or Ctrl/Cmd + scroll to zoom around the pointer.
 - Focus the canvas and press **?** for shortcuts. Use **F** to fit, **0** for 100%, and **Ctrl/Cmd + Shift + F** to open the table explorer. Search tables or columns, group by schema or DBML table group, and use the eye buttons to hide or show tables. Select a match to reveal it on the canvas.
 - Click the fixed bottom-right minimap to jump or drag its viewport to pan. Press **M** to toggle the minimap.
 - Set DBML header and relationship colors, hover a column or table group label to read its note, and drag standalone notes to reposition them. See the [annotated example](tests/fixtures/annotated.ts).
 - In Monaco, use **Ctrl/Cmd + D** to select the next match, **Ctrl/Cmd + Shift + L** for all matches, **Alt + click** for another cursor, and **Ctrl/Cmd + /** for line comments.
-- Open **Settings** to adjust layout, font size, indentation, line numbers, wrapping, theme, scroll speed, and parse and import limits. Click **Auto layout** for the configured direction or its arrow for Left to right, Pipeline, Snowflake, and Compact.
+- Open **Settings** to adjust layout, font size, indentation, line numbers, wrapping, theme, scroll speed, and parse and import limits. Choose **Appearance** for independent Monaco presets and **Highlighting** for comment tags and relationship animation. Click **Auto layout** for the configured direction or its arrow for Left to right, Pipeline, Snowflake, and Compact.
+- Use **More diagram tools** to insert a note or a group containing selected tables. Confirm manual layout changes to move unpinned tables.
 - Click **Import** to open a UTF-8 DBML file as a separate project. The default limit is 5 MB.
 - **Export** downloads the current source or a PNG of all visible tables, including those offscreen. DBML files contain no workspace positions.
 

@@ -10,10 +10,10 @@ import {
   IconAdjustments,
 } from '@tabler/icons-vue'
 import AppIconButton from '@/components/ui/AppIconButton.vue'
-import { useWorkspaceSession } from '@/composables/useWorkspaceSession'
+import { useArrangeRequest } from '../composables/useArrangeRequest'
 defineProps<{ disabled: boolean }>()
 const emit = defineEmits<{ settings: [] }>()
-const { layout } = useWorkspaceSession()
+const { request } = useArrangeRequest()
 const menu = ref<InstanceType<typeof Menu>>()
 const choices = [
   {
@@ -44,7 +44,7 @@ const choices = [
 const items = [
   ...choices.map((c) => ({
     ...c,
-    command: () => layout.arrange({ mode: c.mode, direction: 'RIGHT' }),
+    command: () => request(c.mode, 'RIGHT'),
   })),
   { separator: true },
   { label: 'Layout settings', glyph: IconAdjustments, command: () => emit('settings') },

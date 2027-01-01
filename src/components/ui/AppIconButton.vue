@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import Button from 'primevue/button'
 import type { Component } from 'vue'
-withDefaults(defineProps<{ label: string; icon: Component; active?: boolean }>(), {
-  active: undefined,
-})
+withDefaults(
+  defineProps<{ label: string; shortcut?: string; icon: Component; active?: boolean }>(),
+  {
+    active: undefined,
+  },
+)
 </script>
 <template>
   <Button
-    v-tooltip.bottom="{ value: label, showDelay: 500 }"
+    v-tooltip.bottom="{ value: shortcut ? label + ' (' + shortcut + ')' : label, showDelay: 500 }"
     type="button"
     text
     severity="secondary"

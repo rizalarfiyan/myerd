@@ -73,7 +73,7 @@ test('drag routing includes self, parallel and composite links only once and ski
   const nodes = graph.tables.map((t) => measure(t, () => 0))
   const id = nodes[0]!.id
   const points = reconcile(nodes, {}, 80)
-  const move = connectionIndex(nodes, graph.refs)(id, points)
+  const move = connectionIndex(nodes, graph.refs)([id], points)
   const point = { x: 88, y: 100 }
   const all = paths(nodes, { ...points, [id]: point }, graph.refs)
   expect(move(point)).toEqual(all.filter((p) => p.ref.from.table === id || p.ref.to.table === id))

@@ -1,5 +1,7 @@
+import { useSettingsStore } from '@/features/settings/stores/settings'
+import { useSelectionStore } from './selection'
 import { defineStore } from 'pinia'
-import { shallowRef, ref, computed } from 'vue'
+import { shallowRef, ref, computed, watch } from 'vue'
 import { measure, paths, bounds } from '@/domain/diagram/geometry'
 import type { Positions } from '@/domain/diagram/types'
 import { defaultOptions } from '@/domain/project/project'
@@ -9,6 +11,16 @@ import { union } from '@/domain/diagram/navigation'
 import { tableColor } from '../rendering/palette'
 
 export const useDiagramStore = defineStore('diagram', () => {
+  const settings = useSettingsStore()
+  const collapsed = shallowRef<string[]>([]),
+    pinned = shallowRef<string[]>([])
+  const showNotes = ref(true),
+    showGroups = ref(true)
+  const selection = useSelectionStore()
+  watch(showNotes, (show) => {
+    if (!show) selection.choose(selection.ids.filter((id) => positions.value[id]))
+  })
+  const locked = computed(() => new Set(pinned.value))
   const schema = useSchemaStore()
   const notePositions = shallowRef<Positions>({})
   const positions = shallowRef<Positions>({})
@@ -20,7 +32,10 @@ export const useDiagramStore = defineStore('diagram', () => {
     if (!schema.snapshot.tables.length) return []
     const ctx = document.createElement('canvas').getContext('2d')!
     ctx.font = '500 13px Inter, sans-serif'
-    return schema.snapshot.tables.map((t) => measure(t, (s) => ctx.measureText(s).width))
+    const folded = new Set(collapsed.value)
+    return schema.snapshot.tables.map((t) =>
+      measure(t, (s) => ctx.measureText(s).width, folded.has(t.id), settings.metadata),
+    )
   })
   const hidden = shallowRef<string[]>([])
   const excluded = computed(() => new Set(hidden.value))
@@ -31,13 +46,18 @@ export const useDiagramStore = defineStore('diagram', () => {
     ),
   )
   const lines = computed(() => paths(boxes.value, positions.value, refs.value, routes.value))
-  const groups = computed(() => frames(schema.snapshot.groups, boxes.value, positions.value))
-  const cards = computed(() => {
+  const groups = computed(() =>
+    showGroups.value
+      ? frames(schema.snapshot.groups, boxes.value, positions.value, settings.groupPadding)
+      : [],
+  )
+  const allCards = computed(() => {
     if (!schema.snapshot.notes.length) return []
     const ctx = document.createElement('canvas').getContext('2d')!
     ctx.font = '13px Inter,sans-serif'
     return schema.snapshot.notes.map((n) => measureNote(n, (s) => ctx.measureText(s).width))
   })
+  const cards = computed(() => (showNotes.value ? allCards.value : []))
   const content = computed(() =>
     groups.value.reduce(
       (rect, g) => union(rect, g),
@@ -51,7 +71,7 @@ export const useDiagramStore = defineStore('diagram', () => {
   })
   const hasContent = computed(() => !!(cards.value.length || boxes.value.length))
   function reconcileNotes(saved = notePositions.value) {
-    notePositions.value = placeNotes(cards.value, saved, content.value)
+    notePositions.value = placeNotes(allCards.value, saved, content.value)
   }
   const tables = computed(() =>
     allBoxes.value
@@ -63,6 +83,12 @@ export const useDiagramStore = defineStore('diagram', () => {
       .filter(({ box }) => !excluded.value.has(box.id)),
   )
   return {
+    showNotes,
+    showGroups,
+    pinned,
+    locked,
+    collapsed,
+    allCards,
     hidden,
     excluded,
     allBoxes,

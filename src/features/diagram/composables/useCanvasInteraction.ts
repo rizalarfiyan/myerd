@@ -1,3 +1,6 @@
+import { useNavigation } from '@/features/editor/composables/useEditorNavigation'
+import { useSelectionActions } from './useSelectionActions'
+import { header } from '@/domain/diagram/geometry'
 import { wheelDelta } from '@/domain/diagram/navigation'
 import { useSettingsStore } from '@/features/settings/stores/settings'
 import { ref, computed, type Ref } from 'vue'
@@ -16,7 +19,9 @@ export function useCanvasInteraction(el: Ref<HTMLElement | undefined>, scene: Sc
   const settings = useSettingsStore()
   const { pan, zoomBy } = useCanvasNavigation()
   const drag = useDiagramDrag(scene),
-    hint = useDiagramHover()
+    hint = useDiagramHover(scene)
+  const { collapse } = useSelectionActions(),
+    navigation = useNavigation()
   const space = ref(false),
     hover = ref(false)
   const cursor = computed(() => {
@@ -63,13 +68,40 @@ export function useCanvasInteraction(el: Ref<HTMLElement | undefined>, scene: Sc
     const p = world(e),
       panning = selection.pan || space.value || e.button === 1
     const box = panning ? undefined : hit(p)
-    if (!panning) {
-      selection.selected = box?.id ?? edge(p)?.ref.id ?? ''
-      selection.column = ''
-      if (!box && e.pointerType !== 'touch') return
+    const add = e.shiftKey || e.ctrlKey || e.metaKey
+    if (box) {
+      const origin = diagram.positions[box.id]
+      if (origin && p.y < origin.y + header && p.x >= origin.x + box.width - 34) {
+        collapse([box.id])
+        return
+      }
+      if (add) selection.toggle(box.id)
+      else if (!selection.ids.includes(box.id)) selection.choose([box.id])
+      if (diagram.locked.has(box.id) || !selection.ids.includes(box.id)) {
+        if (e.pointerType === 'touch') hint.show(p, box, true)
+        return
+      }
+      drag.begin('move', pointer(e))
+    } else if (panning) drag.begin('pan', pointer(e))
+    else {
+      const line = edge(p)
+      if (line) {
+        selection.choose([], '', line.ref.id)
+        return
+      }
+      if (!add) selection.choose()
+      drag.begin(e.pointerType === 'touch' ? 'pan' : 'box', pointer(e), add)
     }
     el.value!.setPointerCapture(e.pointerId)
-    drag.begin(box?.id ?? '', pointer(e))
+  }
+  function doubleClick(e: MouseEvent) {
+    if (selection.pan || space.value) return
+    const p = world(e),
+      hitColumn = hint.columnAt(p, hit(p))
+    if (!hitColumn) return
+    hint.clear()
+    selection.choose([hitColumn.table.id], hitColumn.column.id)
+    navigation.reveal(hitColumn.column)
   }
   function move(e: PointerEvent) {
     if (!e.isPrimary) return
@@ -102,7 +134,9 @@ export function useCanvasInteraction(el: Ref<HTMLElement | undefined>, scene: Sc
   }
   return {
     note: hint.note,
-    leave: hint.clear,
+    leave: hint.leave,
+    keep: hint.keep,
+    doubleClick,
     escape,
     cancel: drag.cancel,
     cursor,

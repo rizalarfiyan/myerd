@@ -115,3 +115,17 @@ One production-preview sample per configuration in headless Google Chrome 159.0.
 | 1,000  | 8,034 ms                   | 33.4 / 33.4 ms     | 60.7 / 46.3 MB   |
 
 Layout starts at the visible count and ends after layout completion and two animation frames. The frame metric measures animation-frame intervals during the scripted drag. It showed no measurable timing gain from caching in this run and did not establish the 60 FPS target. The browser's JS heap sample varies with garbage collection and excludes native canvas buffers. Use the repeated-trial protocol above for release decisions.
+
+### Editor and multi-selection smoke check, 2027-01-01
+
+The production build uses selective standalone Monaco imports. The JS core changed from 3,436,846 to 3,420,398 bytes and the Brotli copy from 761,773 to 758,586 bytes. The separately loaded editor integration changed from 4,709 to 6,341 bytes. The editor worker remains 339,754 bytes (87,559 Brotli). This is a modest core reduction. The requested Monaco contributions remain available and the build still reports large chunks.
+
+The [benchmark](../e2e/performance.spec.ts) focuses a table, drags it for 60 frames, selects all visible elements and repeats. Each drag in the headless Chrome run produced 60 interaction-layer clears and zero static-layer clears. Both cases used a 1440 × 900 viewport and 112% zoom. The JS heap sample excludes GPU and native canvas allocations.
+
+| Tables | Initial layout interval | Single / multiple p95 | Single / multiple JS heap |
+| ------ | ----------------------- | --------------------- | ------------------------- |
+| 100    | 1,995 ms                | 33.4 / 33.4 ms        | 35.3 / 38.3 MB            |
+| 500    | 5,995 ms                | 33.4 / 33.4 ms        | 42.8 / 40.6 MB            |
+| 1,000  | 8,031 ms                | 33.4 / 33.4 ms        | 65.7 / 57.4 MB            |
+
+These are single samples. The 60 FPS target remains unverified. Browser tests also check that the overlay animates for a selected table, becomes static under reduced motion, and stops when relationship highlighting is disabled.

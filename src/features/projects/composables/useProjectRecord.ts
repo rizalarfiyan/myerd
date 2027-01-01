@@ -20,6 +20,14 @@ export function useProjectRecord() {
     if (!Object.keys(diagram.notePositions).length) return {}
     return { notePositions: diagram.notePositions }
   })
+  const presentation = computed(() => {
+    const extra: Partial<Project> = {}
+    if (diagram.pinned.length) extra.pinned = diagram.pinned
+    if (diagram.collapsed.length) extra.collapsed = diagram.collapsed
+    if (!diagram.showNotes) extra.showNotes = false
+    if (!diagram.showGroups) extra.showGroups = false
+    return extra
+  })
   const fields = computed(() => ({
     id: projects.id,
     name: projects.name,
@@ -29,6 +37,7 @@ export function useProjectRecord() {
     valid: editor.valid === editor.source ? '' : editor.valid,
     positions: diagram.positions,
     ...savedNotes.value,
+    ...presentation.value,
     ...(diagram.hidden.length ? { hidden: diagram.hidden } : {}),
     colors: diagram.colors,
     options: diagram.options,
@@ -53,6 +62,10 @@ export function useProjectRecord() {
     })
     schema.snapshot = empty()
     selection.$reset()
+    diagram.pinned = p.pinned ?? []
+    diagram.collapsed = p.collapsed ?? []
+    diagram.showNotes = p.showNotes ?? true
+    diagram.showGroups = p.showGroups ?? true
     diagram.hidden = p.hidden ?? []
     diagram.notePositions = p.notePositions ?? {}
     diagram.positions = p.positions

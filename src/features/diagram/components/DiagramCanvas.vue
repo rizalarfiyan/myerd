@@ -13,10 +13,8 @@ const viewport = useViewportStore()
 const view = computed(() => viewport.view)
 const { resize } = useCanvasNavigation()
 const { stageRef, scene } = useCanvasScene()
-const { cursor, space, wheel, down, move, end, cancel, note, leave, escape } = useCanvasInteraction(
-  el,
-  scene,
-)
+const { cursor, space, wheel, down, move, end, cancel, note, keep, doubleClick, leave, escape } =
+  useCanvasInteraction(el, scene)
 useCanvasShortcuts(el, space, emit)
 
 const gridStyle = computed(() => {
@@ -55,7 +53,7 @@ defineExpose({ focus: () => el.value?.focus() })
     @keyup.space="space = false"
     @blur="space = false"
     @pointerdown.prevent="down"
-    @blur.capture="leave"
+    @dblclick="doubleClick"
     @pointermove="move"
     @pointerup="end"
     @pointercancel="cancel"
@@ -65,6 +63,6 @@ defineExpose({ focus: () => el.value?.focus() })
     @wheel.prevent="wheel"
   >
     <Stage v-if="viewport.size.width" ref="stageRef" :config="stage" />
-    <DiagramNotePopover v-if="note" :key="note.id" :note="note" />
+    <DiagramNotePopover :note="note" @keep="keep" @leave="leave" />
   </div>
 </template>

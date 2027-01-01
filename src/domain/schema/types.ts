@@ -9,6 +9,7 @@ type Index = {
   columns: { type: string; value: string }[]
 }
 export type Column = {
+  enumId?: string
   id: string
   location?: Location
   name: string

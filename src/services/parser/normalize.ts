@@ -16,7 +16,7 @@ function hex(value?: string) {
   if (/^#[0-9a-f]{6}$/i.test(value)) return value
   if (/^#[0-9a-f]{3}$/i.test(value)) return value.replace(/[0-9a-f]/gi, '$&$&')
 }
-function table(t: DbmlTable): Table {
+function table(t: DbmlTable, enums: Set<string>): Table {
   const id = key(t.schemaName, t.name)
   const indexes = t.indexes.map((idx) => ({ ...idx, pk: !!idx.pk, unique: !!idx.unique }))
   const primary = new Set(indexes.filter((i) => i.pk).flatMap((i) => i.columns.map((c) => c.value)))
@@ -33,6 +33,10 @@ function table(t: DbmlTable): Table {
       id: JSON.stringify([t.schemaName ?? 'public', t.name, f.name]),
       name: f.name,
       type: f.type.type_name,
+      enumId: [
+        key(f.type.schemaName ?? t.schemaName, f.type.type_name),
+        key(f.type.schemaName, f.type.type_name),
+      ].find((id) => enums.has(id)),
       location: f.token,
       pk: !!f.pk || primary.has(f.name),
       fk: false,
@@ -97,7 +101,8 @@ export function parse(source: string): Schema {
   }
   const db = report.getValue()
   if (!db) throw new Error('Cannot interpret this DBML file')
-  const tables = db.tables.map(table)
+  const enums = new Set(db.enums.map((e) => key(e.schemaName, e.name)))
+  const tables = db.tables.map((t) => table(t, enums))
   const byId = new Map(tables.map((t) => [t.id, t]))
   return {
     tables,

@@ -4,6 +4,7 @@ import type { Relation } from '../schema/types'
 
 export type Arrangement = 'layered' | 'pipeline' | 'snowflake' | 'compact'
 export interface LayoutInput {
+  pins?: import('./pinning').Obstacle[]
   boxes: Box[]
   refs: Relation[]
   groups: string[][]

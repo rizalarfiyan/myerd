@@ -4,19 +4,31 @@ import type { Table, Relation } from '../schema/types'
 
 export const header = 42,
   row = 29
-export type Box = Size & { id: string }
+export type Box = Size & { collapsed?: boolean; metadata?: boolean; id: string }
 export type Path = { id: string; ref: Relation; points: number[]; left: boolean; right: boolean }
-export function measure(t: Table, width: (text: string) => number): Box {
+export function indicatorWidth(c: Table['columns'][number]) {
+  return Number(!!c.note) * 20 + Number(!!c.enumId) * 18 + Number(!!c.required) * 14
+}
+export function measure(
+  t: Table,
+  width: (text: string) => number,
+  collapsed = false,
+  metadata = true,
+): Box {
   return {
     id: t.id,
+    collapsed,
+    metadata,
     width: Math.ceil(
       Math.max(
         222,
-        width(t.name) + 86,
-        ...t.columns.map((c) => width(c.name) + width(c.type) + (c.note ? 94 : 72)),
+        width(t.name) + 108,
+        ...t.columns.map(
+          (c) => width(c.name) + width(c.type) + (metadata ? 72 + indicatorWidth(c) : 72),
+        ),
       ),
     ),
-    height: header + row * t.columns.length + 14,
+    height: collapsed ? header : header + row * t.columns.length + 14,
   }
 }
 
@@ -92,6 +104,7 @@ export function zoom(v: View, point: Point, value: number) {
     y: point.y - ((point.y - v.y) * scale) / v.scale,
   }
 }
+export const portY = (b: Box, i: number) => (b.collapsed ? header / 2 : anchor(i))
 export const anchor = (index: number) => header + 7 + row * (index + 0.5)
 export function paths(
   boxes: Box[],
@@ -108,8 +121,8 @@ export function paths(
         t = nodes.get(ref.to.table)!
       const p = pos[f.id]!,
         q = pos[t.id]!
-      const start = p.y + anchor(a),
-        end = q.y + anchor(ref.to.rows[i]!)
+      const start = p.y + portY(f, a),
+        end = q.y + portY(t, ref.to.rows[i]!)
       const pair = [f.id, t.id].sort().join('|')
       const offset = (lanes.get(pair) ?? 0) * 10
       lanes.set(pair, offset / 10 + 1)

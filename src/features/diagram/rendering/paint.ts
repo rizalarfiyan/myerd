@@ -83,7 +83,19 @@ export function drawTable(
   c.textBaseline = 'middle'
   c.fillStyle = ink ?? theme.title
   c.font = '650 15px Inter,sans-serif'
-  c.fillText(t.name, 41, 22, w - 54)
+  c.fillText(t.name, 41, 22, w - 103)
+  if (!detail) {
+    c.strokeStyle = c.fillStyle
+    const d = b.collapsed ? -1 : 1
+    line(c, w - 23, 21 - 3 * d, w - 18, 21 + 2 * d, w - 13, 21 - 3 * d)
+  }
+  if (b.collapsed) {
+    c.font = '12px Inter,sans-serif'
+    c.textAlign = 'right'
+    c.fillText(String(t.columns.length), w - 60, 21)
+    c.restore()
+    return
+  }
   t.columns.forEach((col, i) => {
     const y = anchor(i)
     const both = col.pk && col.fk
@@ -97,7 +109,22 @@ export function drawTable(
     c.fillStyle = theme.type
     c.font = '12px Inter,sans-serif'
     let typeX = w - 14
+    if (!b.metadata) {
+      c.fillText(col.type, typeX, y)
+      return
+    }
     if (col.note) typeX -= 20
+    if (col.required) {
+      c.font = 'bold 14px Inter,sans-serif'
+      c.fillText('!', typeX, y)
+      typeX -= 14
+    }
+    if (col.enumId) {
+      c.font = 'bold 12px Inter,sans-serif'
+      c.fillText('E', typeX, y)
+      typeX -= 18
+    }
+    c.font = '12px Inter,sans-serif'
     c.fillText(col.type, typeX, y)
     if (col.note) {
       c.strokeStyle = theme.type
