@@ -3,9 +3,17 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
+import { analyzer } from 'vite-bundle-analyzer'
 
 export default defineConfig({
-  plugins: [vue(), tailwindcss(), precompress()],
+  plugins: [
+    vue(),
+    tailwindcss(),
+    precompress(),
+    ...(process.env.ANALYZE === '1'
+      ? [analyzer({ analyzerMode: 'static', fileName: 'stats', openAnalyzer: true })]
+      : []),
+  ],
   worker: { format: 'es' },
   build: {
     rolldownOptions: {
