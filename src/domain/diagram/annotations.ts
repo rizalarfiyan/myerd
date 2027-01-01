@@ -2,7 +2,7 @@ import type { StickyNote, TableGroup } from '../schema/types'
 import type { Point, Positions } from './types'
 import { bounds, type Box } from './geometry'
 
-export type Frame = Box & Point & { group: TableGroup; color: string }
+export type Frame = Box & Point & { locked?: boolean; group: TableGroup; color: string }
 export type Card = Box & { note: StickyNote; lines: string[] }
 
 export function frames(

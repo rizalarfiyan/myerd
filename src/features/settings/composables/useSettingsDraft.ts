@@ -37,6 +37,9 @@ export function useSettingsDraft(visible: Ref<boolean>, layoutTab: () => boolean
       title: 'Diagram',
       fields: diagramFields,
       toggles: [
+        { id: 'snap', label: 'Snap to objects' },
+        { id: 'guides', label: 'Alignment guides' },
+        { id: 'snapGrid', label: 'Snap to grid' },
         { id: 'metadata', label: 'Column indicators' },
         { id: 'showNotes', label: 'Sticky notes' },
         { id: 'showGroups', label: 'Group frames' },

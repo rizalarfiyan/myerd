@@ -62,9 +62,11 @@ test('column and group notes appear on hover, and moving a sticky card persists 
   const start = screen(card, 90, 20)
   await canvas.hover({ position: start })
   const rect = (await canvas.boundingBox())!
+  await page.keyboard.down('Alt')
   await page.mouse.down()
   await page.mouse.move(rect.x + start.x, rect.y + start.y + 100, { steps: 6 })
   await page.mouse.up()
+  await page.keyboard.up('Alt')
   await page.keyboard.press('Control+s')
   const saved = await readProject(page)
   expect(saved.notePositions![id]!.y).toBeCloseTo(card.y + 100 / view.scale, 0)
@@ -149,6 +151,10 @@ test('hover survives entering popover and double click selects the declaration',
   }
   await canvas.hover({ position })
   const content = page.getByText('Unique user number', { exact: true })
+  const arrow = page.getByRole('tooltip').locator('[data-side]')
+  const bounds = (await canvas.boundingBox())!
+  const tip = (await arrow.boundingBox())!
+  expect(Math.abs(tip.y + tip.height / 2 - (bounds.y + position.y))).toBeLessThan(2)
   await content.hover()
   await page.waitForTimeout(400)
   await expect(content).toBeVisible()
@@ -231,4 +237,157 @@ test('marquee selection moves both tables together and supports Escape', async (
   await page.keyboard.press('Escape')
   await page.mouse.up()
   expect((await readProject(page)).positions).toEqual(moved.positions)
+})
+
+test('group header moves members, honors pins and restores a folded card', async ({ page }) => {
+  const canvas = page.getByLabel('Diagram canvas')
+  const { positions, view } = await readProject(page)
+  const rect = (await canvas.boundingBox())!
+  const frame = page.getByLabel('Minimap').locator('rect').first()
+  const group = await frame.evaluate((e) =>
+    Object.fromEntries(['x', 'y', 'width'].map((k) => [k, Number(e.getAttribute(k))])),
+  )
+  const left = rect.x + view.x + group.x! * view.scale
+  const top = rect.y + view.y + group.y! * view.scale
+  async function move() {
+    await page.mouse.move(left + 52, top + 17)
+    await page.mouse.down()
+    await page.mouse.move(left + 52, top + 80, { steps: 5 })
+    await page.mouse.up()
+  }
+  const u = positions[JSON.stringify(['public', 'users'])]!
+  await canvas.click({
+    position: { x: view.x + (u.x + 60) * view.scale, y: view.y + (u.y + 20) * view.scale },
+  })
+  await page.keyboard.press('p')
+  await move()
+  expect((await readProject(page)).positions).toEqual(positions)
+  await canvas.click({
+    position: { x: view.x + (u.x + 60) * view.scale, y: view.y + (u.y + 20) * view.scale },
+  })
+  await page.keyboard.press('p')
+  await page.keyboard.down('Alt')
+  await move()
+  await page.keyboard.up('Alt')
+  const moved = await readProject(page)
+  for (const [id, p] of Object.entries(positions))
+    expect(moved.positions[id]!.y).toBeCloseTo(p.y + 63 / view.scale, 0)
+  await page.mouse.click(left + (group.width! - 19) * view.scale, top + 80)
+  await expect(frame).toHaveAttribute('height', '64')
+  expect((await readProject(page)).collapsedGroupIds).toHaveLength(1)
+  await page.reload()
+  await expect(frame).toHaveAttribute('height', '64')
+  await page.mouse.click(left + 233 * view.scale, top + 80)
+  await expect(frame).not.toHaveAttribute('height', '64')
+  expect((await readProject(page)).positions).toEqual(moved.positions)
+})
+
+test('project detail and selection override persist, search reveals filtered fields', async ({
+  page,
+}) => {
+  const canvas = page.getByLabel('Diagram canvas')
+  const { positions, view } = await readProject(page)
+  const id = JSON.stringify(['public', 'users'])
+  const u = positions[id]!
+  const detail = page.getByRole('button', { name: 'Detail level' })
+  await detail.click()
+  await page.getByRole('menuitem', { name: 'Keys only' }).click()
+  await canvas.click({
+    position: { x: view.x + (u.x + 60) * view.scale, y: view.y + (u.y + 20) * view.scale },
+  })
+  await detail.click()
+  await page.getByRole('menuitem', { name: 'Table name' }).last().click()
+  const saved = await readProject(page)
+  expect(saved.detailLevel).toBe('keys')
+  expect(saved.tableDetailOverrides?.[id]).toBe('name')
+  await page.reload()
+  await expect(page.getByText('2 tables')).toBeVisible()
+  await page.getByRole('button', { name: 'Search tables' }).click()
+  const input = page.getByPlaceholder('Search tables or columns')
+  await input.fill('full_name')
+  await input.press('Enter')
+  expect((await readProject(page)).tableDetailOverrides?.[id]).toBe('all')
+})
+
+test('alignment guides snap a sticky note to a table edge and S toggles snapping', async ({
+  page,
+}) => {
+  const canvas = page.getByLabel('Diagram canvas')
+  const { positions, view, notePositions } = await readProject(page)
+  const [id, p] = Object.entries(notePositions!)[0]!
+  const edge = Math.min(...Object.values(positions).map((t) => t.y))
+  const rect = (await canvas.boundingBox())!
+  const x = rect.x + view.x + (p.x + 64) * view.scale
+  const y = rect.y + view.y + (p.y + 20) * view.scale
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 12, y + (edge - p.y) * view.scale + 3, { steps: 4 })
+  await page.mouse.up()
+  expect((await readProject(page)).notePositions![id]!.y).toBeCloseTo(edge)
+  await page.keyboard.press('s')
+  await expect(page.getByRole('button', { name: 'Snap to objects' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  )
+})
+
+test('dragging and arranging a folded group preserves hidden member offsets', async ({ page }) => {
+  await page.getByRole('button', { name: 'Search tables' }).click()
+  await page.getByRole('button', { name: 'Hide posts' }).click()
+  await page.getByRole('button', { name: 'Close search' }).click()
+  await expect(page.getByText('1 table', { exact: true })).toBeVisible()
+  const canvas = page.getByLabel('Diagram canvas')
+  const rect = (await canvas.boundingBox())!
+  const frame = page.getByLabel('Minimap').locator('rect').first()
+  const { view, positions } = await readProject(page)
+  const x = rect.x + view.x + Number(await frame.getAttribute('x')) * view.scale
+  const y = rect.y + view.y + Number(await frame.getAttribute('y')) * view.scale
+  await page.mouse.click(x + (Number(await frame.getAttribute('width')) - 19) * view.scale, y + 17)
+  await expect(frame).toHaveAttribute('height', '64')
+  await page.mouse.move(x + 70, y + 42)
+  await page.mouse.down()
+  await page.mouse.move(x + 70, y + 108, { steps: 3 })
+  await page.mouse.up()
+  const moved = await readProject(page)
+  expect(moved.hidden).toHaveLength(1)
+  // The nearby sticky note may snap the card within the five-pixel tolerance.
+  const offsets = Object.entries(positions).map(([id, p]) => moved.positions[id]!.y - p.y)
+  expect(Math.abs(offsets[0]! * view.scale - 66)).toBeLessThanOrEqual(5)
+  expect(offsets[1]).toBeCloseTo(offsets[0]!)
+  await page.getByTitle('Auto layout', { exact: true }).click()
+  await page.getByRole('button', { name: 'Apply layout' }).click()
+  await expect(page.getByText('Arranging…')).toHaveCount(0)
+  await expect(page.getByText(/Layout failed/)).toHaveCount(0)
+  const result = await readProject(page)
+  const [a, b] = Object.keys(positions) as [string, string]
+  expect(Object.keys(result.positions)).toHaveLength(2)
+  for (const axis of ['x', 'y'] as const) {
+    expect(result.positions[a]![axis] - result.positions[b]![axis]).toBeCloseTo(
+      positions[a]![axis] - positions[b]![axis],
+    )
+  }
+})
+
+test('popover flips and keeps its arrow centered when a row pans to the viewport edge', async ({
+  page,
+}) => {
+  const canvas = page.getByLabel('Diagram canvas')
+  const { view, positions } = await readProject(page)
+  const p = positions[JSON.stringify(['public', 'users'])]!
+  const rect = (await canvas.boundingBox())!
+  const x = view.x + (p.x + 70) * view.scale,
+    y = view.y + (p.y + 63.5) * view.scale
+  await canvas.hover({ position: { x, y } })
+  const arrow = page.getByRole('tooltip').locator('[data-side]')
+  await expect(arrow).toBeVisible()
+  await canvas.dispatchEvent('wheel', { deltaX: x - rect.width + 130, deltaY: 38 })
+  await expect(arrow).toHaveAttribute('data-side', 'left')
+  await expect
+    .poll(async () => {
+      const b = (await arrow.boundingBox())!
+      return Math.abs(b.y + b.height / 2 - (rect.y + y - 38))
+    })
+    .toBeLessThan(2)
+  await page.keyboard.press('Escape')
+  await expect(arrow).toHaveCount(0)
 })

@@ -35,6 +35,7 @@ export function useDiagramCommands() {
     clear: () => {
       selection.choose()
     },
+    snap: () => (settings.snap = !settings.snap),
     grid: () => viewport.toggle('grid'),
     minimap: () => viewport.toggle('mini'),
   }

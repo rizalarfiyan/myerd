@@ -167,3 +167,15 @@ Hover a constrained enum column, move into the popover and inspect its values an
 **Select and pin items** · DGM-016, CVS-009
 
 Select tables and cards using both a rectangle and modifier clicks. Pin one and drag a mixed selection. The pinned item stays fixed and the other elements keep their relative separation. Cancel a drag and verify the original positions. Cancel a manual layout, then confirm each arrangement and reopen the project. Pinned items retain their positions, and each table retains its expansion state.
+
+### AC-25
+
+**Preserve visual detail and group layout** · DGM-013, DGM-018
+
+Set Keys only, override one table to show all fields and reload. Verify composite endpoints, row notes and source navigation. Drag a group with one member hidden and reveal it. Every member must move by the same offset. Pin a member and confirm a header drag changes neither positions nor selection. Fold the group, check the external links and member count, arrange, save and expand. Verify relative positions and detail overrides.
+
+### AC-26
+
+**Align a selection** · DGM-017
+
+Drag a selection within five screen pixels of another element at different zooms. Verify each axis independently, including center alignment. Hold Alt to bypass both grid and object snapping. Escape cancels movement and clears guides. Verify grid alignment with object snapping disabled, then reload to check preferences.

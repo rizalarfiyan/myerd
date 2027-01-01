@@ -58,6 +58,19 @@ export function useCanvasScene() {
         if (locked.has(box.id)) drawPin(c, box.width - 44, '#087d73')
       },
     }))
+    for (const g of diagram.foldedGroups)
+      result.push({
+        box: g,
+        appearance: JSON.stringify([
+          dark,
+          g.color,
+          g.group.name,
+          g.group.members.length,
+          !!g.group.note,
+          g.locked,
+        ]),
+        paint: (c) => drawGroup(c, { ...g, ...zero }, dark),
+      })
     for (const card of diagram.cards)
       result.push({
         box: card,
@@ -69,16 +82,11 @@ export function useCanvasScene() {
       })
     return result
   })
-  const points = computed(() => ({ ...diagram.positions, ...diagram.notePositions }))
+  const points = computed(() => ({ ...diagram.points, ...diagram.notePositions }))
   watchPostEffect(() => {
     const dark = settings.dark,
-      groups = diagram.groups
-    scene.value?.backgroundAndLinks(
-      (c) => groups.forEach((g) => drawGroup(c, g, dark)),
-      diagram.lines,
-      dark,
-      viewport.labels,
-    )
+      groups = diagram.groups.filter((g) => !g.collapsed)
+    scene.value?.backgroundAndLinks(groups, diagram.lines, dark, viewport.labels)
   })
   watchPostEffect(() => scene.value?.sync(specs.value, points.value, viewport.view, viewport.size))
   watchPostEffect(() => {

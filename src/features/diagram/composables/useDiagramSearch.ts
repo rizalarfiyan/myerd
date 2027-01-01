@@ -53,10 +53,22 @@ export function useDiagramSearch() {
     if (!row) return
     const id = row.ids[0]!
     if (diagram.excluded.has(id)) toggle([id])
+    const group = diagram.groups.find((g) => g.collapsed && g.group.members.includes(id))
+    if (group) {
+      layout.cancel()
+      diagram.collapsedGroupIds = diagram.collapsedGroupIds.filter((key) => key !== group.id)
+    }
     if (row.column && diagram.collapsed.includes(id)) {
       layout.cancel()
       diagram.collapsed = diagram.collapsed.filter((key) => key !== id)
       diagram.routes = {}
+    }
+    if (row.column) {
+      const entry = diagram.tables.find((t) => t.box.id === id)
+      if (entry?.box.collapsed || !entry?.table.columns.some((c) => c.id === row.column)) {
+        layout.cancel()
+        diagram.setDetail([id], 'all')
+      }
     }
     selection.choose([id], row.column)
     index.value = Math.max(0, matches.value.indexOf(row))

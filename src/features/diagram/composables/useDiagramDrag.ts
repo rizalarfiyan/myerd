@@ -1,3 +1,5 @@
+import { snapIndex } from '@/domain/diagram/snapping'
+import { useSettingsStore } from '@/features/settings/stores/settings'
 import { computed, watch, onScopeDispose, type ShallowRef } from 'vue'
 import type { Point, Size } from '@/domain/diagram/types'
 import { connectionIndex, translatedRoutes } from '@/domain/diagram/connections'
@@ -14,10 +16,13 @@ type Gesture = {
   kind: 'box' | 'pan' | 'move'
   start: Point
   ids: string[]
+  groupId?: string
+  snap?: ReturnType<typeof snapIndex>
   delta?: Point
   rect?: Point & Size
 }
 export function useDiagramDrag(scene: SceneRef) {
+  const settings = useSettingsStore()
   const diagram = useDiagramStore(),
     viewport = useViewportStore(),
     selection = useSelectionStore(),
@@ -26,14 +31,31 @@ export function useDiagramDrag(scene: SceneRef) {
     { pan } = useCanvasNavigation()
   const connections = computed(() => connectionIndex(diagram.boxes, diagram.refs))
   let drag: Gesture | undefined
-  function begin(kind: Gesture['kind'], start: Point, add = false) {
+  function buildIndex(ids: string[], groupId?: string) {
+    const moving = new Set(ids)
+    const boxes = [...diagram.boxes, ...diagram.cards].map((b) => ({
+      ...b,
+      ...(diagram.points[b.id] ?? diagram.notePositions[b.id]!),
+    }))
+    const fixed = boxes.filter((b) => !moving.has(b.id))
+    const active = boxes.filter((b) => moving.has(b.id))
+    for (const g of diagram.groups) {
+      if (g.collapsed) continue
+      if (g.id === groupId) active.push(g)
+      else if (!g.group.members.some((id) => moving.has(id))) fixed.push(g)
+    }
+    if (active.length) return snapIndex(active, fixed)
+  }
+  function begin(kind: Gesture['kind'], start: Point, add = false, groupId?: string) {
     if (kind === 'move') layout.cancel()
     let ids: string[] = []
-    if (kind === 'move') ids = selection.ids.filter((id) => !diagram.locked.has(id))
+    if (kind === 'move')
+      ids = selection.ids.filter((id) => !diagram.locked.has(id) && !diagram.lockedGroups.has(id))
+    if (groupId && !ids.includes(groupId)) ids = diagram.members([groupId])
     if (kind === 'box' && add) ids = selection.ids
-    drag = { kind, start, ids }
+    drag = { kind, start, ids, groupId }
   }
-  function move(pointer: Point) {
+  function move(pointer: Point, bypass = false) {
     if (!drag) return
     const { start, ids, kind } = drag
     const dx = pointer.x - start.x,
@@ -57,14 +79,17 @@ export function useDiagramDrag(scene: SceneRef) {
       return scene.value?.marquee(drag.rect)
     }
     if (!drag.delta) {
-      const tables = ids.filter((id) => diagram.positions[id])
+      drag.snap = buildIndex(ids, drag.groupId)
+      const tables = ids.filter((id) => diagram.points[id])
       scene.value?.start(
         ids,
-        tables.length ? connections.value(tables, diagram.positions, true) : undefined,
+        tables.length ? connections.value(tables, diagram.points, true) : undefined,
+        drag.groupId,
       )
     }
-    drag.delta = delta
-    scene.value?.move(delta)
+    const snapped = bypass ? undefined : drag.snap?.(delta, v.scale, settings)
+    drag.delta = snapped?.delta ?? delta
+    scene.value?.move(drag.delta, snapped?.guides)
   }
   function finish(commit: boolean) {
     const current = drag
@@ -75,7 +100,7 @@ export function useDiagramDrag(scene: SceneRef) {
       scene.value?.marquee()
       if (!commit) return
       const hits = [...diagram.boxes, ...diagram.cards].filter((b) => {
-        const p = diagram.positions[b.id] ?? diagram.notePositions[b.id]!
+        const p = diagram.points[b.id] ?? diagram.notePositions[b.id]!
         return (
           p.x <= rect.x + rect.width &&
           p.x + b.width >= rect.x &&
@@ -90,7 +115,7 @@ export function useDiagramDrag(scene: SceneRef) {
     if (!commit) return
     const positions = { ...diagram.positions },
       notePositions = { ...diagram.notePositions }
-    for (const id of ids) {
+    for (const id of diagram.members(ids)) {
       const points = positions[id] ? positions : notePositions
       const p = points[id]
       if (p) points[id] = { x: p.x + delta.x, y: p.y + delta.y }

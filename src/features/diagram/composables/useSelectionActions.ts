@@ -17,18 +17,37 @@ export function useSelectionActions() {
     selection = useSelectionStore()
   const { layout } = useWorkspaceSession()
   const pinned = computed(
-    () => selection.ids.length > 0 && selection.ids.every((id) => diagram.locked.has(id)),
+    () =>
+      selection.ids.length > 0 &&
+      diagram.members(selection.ids).every((id) => diagram.locked.has(id)),
   )
   function pin() {
     if (!selection.ids.length) return
     layout.cancel()
-    diagram.pinned = toggleSet(diagram.pinned, selection.ids)
+    diagram.pinned = toggleSet(diagram.pinned, diagram.members(selection.ids))
   }
   function collapse(ids = selection.ids) {
+    const groups = ids.filter((id) => diagram.groups.some((g) => g.id === id))
+    if (groups.length) {
+      layout.cancel()
+      diagram.collapsedGroupIds = toggleSet(diagram.collapsedGroupIds, groups)
+      diagram.routes = {}
+      selection.choose()
+    }
     const tables = ids.filter((id) => !!diagram.positions[id])
     if (!tables.length) return
     layout.cancel()
-    diagram.collapsed = toggleSet(diagram.collapsed, tables)
+    const folded = new Set(diagram.boxes.filter((b) => b.collapsed).map((b) => b.id))
+    if (tables.every((id) => folded.has(id))) {
+      const ids = new Set(tables)
+      diagram.collapsed = diagram.collapsed.filter((id) => !ids.has(id))
+      const stillFolded = diagram.boxes.filter((b) => ids.has(b.id) && b.collapsed)
+      if (stillFolded.length)
+        diagram.setDetail(
+          stillFolded.map((b) => b.id),
+          'all',
+        )
+    } else diagram.collapsed = [...new Set([...diagram.collapsed, ...tables])]
     selection.column = ''
     diagram.routes = {}
   }

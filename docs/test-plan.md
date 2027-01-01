@@ -129,3 +129,16 @@ The [benchmark](../e2e/performance.spec.ts) focuses a table, drags it for 60 fra
 | 1,000  | 8,031 ms                | 33.4 / 33.4 ms        | 65.7 / 57.4 MB            |
 
 These are single samples. The 60 FPS target remains unverified. Browser tests also check that the overlay animates for a selected table, becomes static under reduced motion, and stops when relationship highlighting is disabled.
+
+## Display and snapping regressions
+
+- Run the schema synchronization tests with fake timers. Check spinner timing at 149 and 150 ms after parse starts and interrupt a pending request with a newer edit.
+- Run the projection tests for composite rows, collapsed group links, member translation and snap tolerance at multiple zoom levels.
+- Run annotations and navigation in Chrome. Compare the arrow center to its row, drag and reopen a folded group, verify selection overrides, and exercise preview cancellation and saving.
+- For manual edge checks, pan a noted row near each viewport boundary. Confirm the arrow follows the visible part, the content remains scrollable and Escape dismisses it.
+
+### Snapping enabled, 2027-01-01
+
+One headless Chrome production-preview run at 1440 × 900 measured 1,941 ms, 6,021 ms and 8,009 ms for initial layout at 100, 500 and 1,000 tables respectively. In each single-table and multi-selection drag, the interaction layer cleared 60 times and static layers cleared zero times. The p95 frame interval remained 33.4 ms. This sample meets the 100-table layout target and does not establish 60 FPS.
+
+Vite reported the gzipped main JS chunk growing from 254.76 kB to 257.85 kB. The Monaco integration went from 3.21 kB to 2.28 kB, and the core stayed at 869.37 kB. The 9.03 kB popover chunk loads on demand. The build still reports large chunks.

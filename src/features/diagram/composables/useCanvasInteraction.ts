@@ -41,7 +41,7 @@ export function useCanvasInteraction(el: Ref<HTMLElement | undefined>, scene: Sc
     for (const boxes of [diagram.cards, diagram.boxes]) {
       for (let index = boxes.length - 1; index >= 0; index--) {
         const b = boxes[index]!
-        const t = diagram.positions[b.id] ?? diagram.notePositions[b.id]
+        const t = diagram.points[b.id] ?? diagram.notePositions[b.id]
         if (t && p.x >= t.x && p.y >= t.y && p.x <= t.x + b.width && p.y <= t.y + b.height) return b
       }
     }
@@ -61,6 +61,23 @@ export function useCanvasInteraction(el: Ref<HTMLElement | undefined>, scene: Sc
       return false
     })
   }
+  function groupAt(p: Point, box?: { id: string }) {
+    for (let index = diagram.groups.length - 1; index >= 0; index--) {
+      const g = diagram.groups[index]!
+      if (box) {
+        if (box.id === g.id) return g
+        continue
+      }
+      if (
+        !g.collapsed &&
+        p.x >= g.x + 6 &&
+        p.x <= g.x + g.width - 4 &&
+        p.y >= g.y &&
+        p.y <= g.y + Math.min(32, g.height)
+      )
+        return g
+    }
+  }
   function down(e: PointerEvent) {
     if (e.button > 1 || !e.isPrimary) return
     el.value!.focus()
@@ -69,7 +86,17 @@ export function useCanvasInteraction(el: Ref<HTMLElement | undefined>, scene: Sc
       panning = selection.pan || space.value || e.button === 1
     const box = panning ? undefined : hit(p)
     const add = e.shiftKey || e.ctrlKey || e.metaKey
-    if (box) {
+    const group = !panning && groupAt(p, box)
+    if (group) {
+      if (p.x >= group.x + group.width - 34 && p.y <= group.y + 36) return collapse([group.id])
+      if (group.locked && !group.collapsed) return hint.show(p, box, true)
+      if (group.collapsed && add) return selection.toggle(group.id)
+      if (!group.collapsed)
+        selection.choose(group.group.members.filter((id) => !diagram.excluded.has(id)))
+      else if (!selection.ids.includes(group.id)) selection.choose([group.id])
+      if (group.locked) return hint.show(p, box, true)
+      drag.begin('move', pointer(e), false, group.id)
+    } else if (box) {
       const origin = diagram.positions[box.id]
       if (origin && p.y < origin.y + header && p.x >= origin.x + box.width - 34) {
         collapse([box.id])
@@ -105,10 +132,10 @@ export function useCanvasInteraction(el: Ref<HTMLElement | undefined>, scene: Sc
   }
   function move(e: PointerEvent) {
     if (!e.isPrimary) return
-    if (drag.active()) return drag.move(pointer(e))
+    if (drag.active()) return drag.move(pointer(e), e.altKey)
     const p = world(e),
       box = hit(p)
-    hover.value = !!box
+    hover.value = !!box || !!groupAt(p)
     hint.show(p, box)
   }
   function end(e: PointerEvent) {
@@ -125,7 +152,6 @@ export function useCanvasInteraction(el: Ref<HTMLElement | undefined>, scene: Sc
     hint.clear()
   }
   function wheel(e: WheelEvent) {
-    hint.clear()
     if (drag.active()) return
     const { x, y } = wheelDelta(e, viewport.size)
     if (e.ctrlKey || e.metaKey) return zoomBy(Math.exp(-(y || x) * 0.0015), pointer(e))

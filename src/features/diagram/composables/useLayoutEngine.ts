@@ -1,3 +1,4 @@
+import { applyLayout } from '@/domain/diagram/projection'
 import { onScopeDispose } from 'vue'
 import type { Arrangement } from '@/domain/diagram/arrange'
 import type { extract } from '@/services/layout/graph'
@@ -54,6 +55,7 @@ export function useLayoutEngine() {
     last = { mode, direction }
     const id = request
     diagram.layout = 'Arranging…'
+    const boxes = diagram.boxes
     const before = viewport.view
     function failed() {
       if (id !== request) return
@@ -67,6 +69,7 @@ export function useLayoutEngine() {
       worker.onerror = failed
       worker.onmessage = ({ data }) => {
         if (id !== request) return
+        if (boxes !== diagram.boxes) return cancel()
         if (
           !data ||
           data.id !== id ||
@@ -76,7 +79,7 @@ export function useLayoutEngine() {
           !valid(data)
         )
           return failed()
-        diagram.positions = { ...diagram.positions, ...data.positions }
+        diagram.positions = applyLayout(diagram.positions, data.positions, diagram.groups)
         diagram.routes = data.routes
         if (savedNotes) diagram.reconcileNotes(savedNotes)
         cancel()
@@ -87,8 +90,8 @@ export function useLayoutEngine() {
         input: {
           boxes: diagram.boxes,
           pins: [...diagram.boxes, ...diagram.cards]
-            .filter((b) => diagram.locked.has(b.id))
-            .map((b) => ({ ...b, ...(diagram.positions[b.id] ?? diagram.notePositions[b.id]) })),
+            .filter((b) => diagram.locked.has(b.id) || diagram.lockedGroups.has(b.id))
+            .map((b) => ({ ...b, ...(diagram.points[b.id] ?? diagram.notePositions[b.id]) })),
           refs: diagram.refs,
           groups: schema.snapshot.groups.map((g) => g.members),
           options: { ...diagram.options, direction },

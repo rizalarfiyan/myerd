@@ -1,19 +1,20 @@
 import { computed, onScopeDispose, shallowRef, watch } from 'vue'
 import { anchor, row, type Box } from '@/domain/diagram/geometry'
-import type { Point } from '@/domain/diagram/types'
+import type { Point, Size } from '@/domain/diagram/types'
 import type { Column, Schema } from '@/domain/schema/types'
 import { useSchemaStore } from '@/features/editor/stores/schema'
 import { useDiagramStore } from '../stores/diagram'
 import { useViewportStore } from '../stores/viewport'
 import type { SceneRef } from './useDiagramDrag'
 
-export type HoverNote = Point & {
-  id: string
-  title: string
-  text?: string
-  column?: Column
-  enumeration?: Schema['enums'][number]
-}
+export type HoverNote = Point &
+  Size & {
+    id: string
+    title: string
+    text?: string
+    column?: Column
+    enumeration?: Schema['enums'][number]
+  }
 export function useDiagramHover(scene: SceneRef) {
   const diagram = useDiagramStore(),
     viewport = useViewportStore(),
@@ -25,8 +26,12 @@ export function useDiagramHover(scene: SceneRef) {
     const v = viewport.view
     const x = item.x * v.scale + v.x,
       y = item.y * v.scale + v.y
-    if (x < 0 || x > viewport.size.width || y < 0 || y > viewport.size.height) return
-    return { ...item, x, y }
+    const left = Math.max(0, x),
+      top = Math.max(0, y)
+    const width = Math.min(x + item.width * v.scale, viewport.size.width) - left
+    const height = Math.min(y + item.height * v.scale, viewport.size.height) - top
+    if (width <= 0 || height <= 0) return
+    return { ...item, x: left, y: top, width, height }
   })
   const tables = computed(() => new Map(diagram.tables.map((t) => [t.box.id, t.table])))
   const enums = computed(
@@ -74,20 +79,32 @@ export function useDiagramHover(scene: SceneRef) {
         text: column.note,
         column,
         enumeration,
-        x: Math.min(
-          origin.x + box.width,
-          (viewport.size.width - 1 - viewport.view.x) / viewport.view.scale,
-        ),
-        y: origin.y + anchor(index) + row / 2,
+        x: origin.x,
+        y: origin.y + anchor(index) - row / 2,
+        width: box.width,
+        height: row,
       }
     }
     scene.value?.rowHover()
-    if (box) return
+    if (box && !box.collapsed) return
     const g = diagram.groups.find(
-      (g) => p.x >= g.x && p.x <= g.x + g.width && p.y >= g.y && p.y <= g.y + 30,
+      (g) =>
+        (!box || box.id === g.id) &&
+        p.x >= g.x &&
+        p.x <= g.x + g.width &&
+        p.y >= g.y &&
+        p.y <= g.y + (g.collapsed ? g.height : 30),
     )
     if (g?.group.note)
-      return { id: g.id, title: g.group.name, text: g.group.note, x: p.x, y: g.y + 26 }
+      return {
+        id: g.id,
+        title: g.group.name,
+        text: g.group.note,
+        x: g.x,
+        y: g.y,
+        width: Math.min(g.width, Math.max(140, g.group.name.length * 9 + 32)),
+        height: 30,
+      }
   }
   function show(p: Point, box?: Box, immediate = false) {
     const item = lookup(p, box)

@@ -22,6 +22,10 @@ export function useProjectRecord() {
   })
   const presentation = computed(() => {
     const extra: Partial<Project> = {}
+    if (diagram.detailLevel !== 'all') extra.detailLevel = diagram.detailLevel
+    if (Object.keys(diagram.tableDetailOverrides).length)
+      extra.tableDetailOverrides = diagram.tableDetailOverrides
+    if (diagram.collapsedGroupIds.length) extra.collapsedGroupIds = diagram.collapsedGroupIds
     if (diagram.pinned.length) extra.pinned = diagram.pinned
     if (diagram.collapsed.length) extra.collapsed = diagram.collapsed
     if (!diagram.showNotes) extra.showNotes = false
@@ -62,6 +66,9 @@ export function useProjectRecord() {
     })
     schema.snapshot = empty()
     selection.$reset()
+    diagram.detailLevel = p.detailLevel ?? 'all'
+    diagram.tableDetailOverrides = p.tableDetailOverrides ?? {}
+    diagram.collapsedGroupIds = p.collapsedGroupIds ?? []
     diagram.pinned = p.pinned ?? []
     diagram.collapsed = p.collapsed ?? []
     diagram.showNotes = p.showNotes ?? true

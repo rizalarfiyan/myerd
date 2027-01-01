@@ -1,3 +1,5 @@
+import type { Frame } from '@/domain/diagram/annotations'
+import { drawGroup } from './annotations'
 import { Layer } from 'konva/lib/Layer'
 import { Shape } from 'konva/lib/Shape'
 import type { Stage } from 'konva/lib/Stage'
@@ -5,7 +7,7 @@ import type { Point, Size, View } from '@/domain/diagram/types'
 import type { Box, Path } from '@/domain/diagram/geometry'
 import { Animation } from 'konva/lib/Animation'
 import { Group } from 'konva/lib/Group'
-import { drawSelection, drawMarquee, drawRow, drawFlow, type Focus } from './overlay'
+import { drawGuides, drawSelection, drawMarquee, drawRow, drawFlow, type Focus } from './overlay'
 import { visibleRect } from '@/domain/diagram/navigation'
 import { createShapeCache } from './cache'
 import { drawLine } from './paint'
@@ -114,6 +116,14 @@ export function createScene(stage: Stage, cacheEnabled: boolean) {
     const index = focus?.primary === id ? focus.column : -1
     drawSelection(c, entry.spec.box, p, neighbor, index)
   }
+  let guides: Partial<Point> = {}
+  let scale = 1
+  let groups: Frame[] = []
+  let group: Frame | undefined
+  const movingFrame = shape((c) => {
+    if (!group) return
+    drawGroup(c, { ...group, x: group.x + point.x, y: group.y + point.y }, dark)
+  })
   const outline = shape((c) => {
     for (const id of related) outlineNode(c, id, true)
     if (focus) for (const id of focus.ids) outlineNode(c, id, false)
@@ -121,6 +131,7 @@ export function createScene(stage: Stage, cacheEnabled: boolean) {
       const entry = nodes.get(hover.id)
       if (entry) drawRow(c, entry.spec.box, entry.node.position(), hover.index)
     }
+    drawGuides(c, guides, area, scale)
     if (rect) drawMarquee(c, rect)
   })
   // Paint previously culled members only when they enter the view during a drag.
@@ -143,7 +154,7 @@ export function createScene(stage: Stage, cacheEnabled: boolean) {
       drawSelection(c, spec.box, { x, y }, false, -1)
     }
   })
-  overlay.add(movingLines, moving, entering, outline)
+  overlay.add(movingFrame, movingLines, moving, entering, outline)
   function refresh() {
     animation.stop()
     related.clear()
@@ -164,9 +175,14 @@ export function createScene(stage: Stage, cacheEnabled: boolean) {
     if (!active.size && animate && !relationship && highlighted.length) animation.start()
     overlay.batchDraw()
   }
-  function backgroundAndLinks(paint: Paint, paths: Path[], night: boolean, showLabels: boolean) {
+  function backgroundAndLinks(frames: Frame[], paths: Path[], night: boolean, showLabels: boolean) {
     background.destroyChildren()
-    background.add(shape(paint))
+    groups = frames
+    background.add(
+      shape((c) => {
+        for (const g of frames) if (g.id !== group?.id) drawGroup(c, g, night)
+      }),
+    )
     lines = paths
     dark = night
     labels = showLabels
@@ -175,6 +191,7 @@ export function createScene(stage: Stage, cacheEnabled: boolean) {
     overlay.batchDraw()
   }
   function sync(specs: ElementSpec[], positions: Record<string, Point>, view: View, size: Size) {
+    scale = view.scale
     all = specs
     origins = positions
     const rect = visibleRect(view, size)
@@ -236,7 +253,9 @@ export function createScene(stage: Stage, cacheEnabled: boolean) {
     rect = next
     overlay.batchDraw()
   }
-  function start(ids: string[], route?: typeof incident) {
+  function start(ids: string[], route?: typeof incident, groupId?: string) {
+    group = groups.find((g) => g.id === groupId)
+    if (group) background.batchDraw()
     animation.stop()
     incident = route
     point = { x: 0, y: 0 }
@@ -250,12 +269,16 @@ export function createScene(stage: Stage, cacheEnabled: boolean) {
     for (const node of indices.keys()) node.moveTo(moving)
     if (route) edges.batchDraw()
   }
-  function move(delta: Point) {
+  function move(delta: Point, next: Partial<Point> = {}) {
+    guides = next
     point = delta
     moving.position(delta)
     overlay.batchDraw()
   }
   function end() {
+    guides = {}
+    if (group) background.batchDraw()
+    group = undefined
     for (const [node, index] of [...indices].sort((a, b) => a[1] - b[1])) {
       node.moveTo(elements)
       node.zIndex(Math.min(index, elements.children.length - 1))

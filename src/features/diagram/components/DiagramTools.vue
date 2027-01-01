@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import Menu from 'primevue/menu'
 import {
+  IconMagnet,
   IconDots,
   IconPin,
   IconPinnedOff,
@@ -64,12 +65,13 @@ const tools = computed(() => [
   tool('notes', 'Sticky notes', IconNote, diagram.showNotes),
   tool('groups', 'Table groups', IconBoxMultiple, diagram.showGroups),
   tool('highlight', 'Highlight relationships', IconRoute, settings.highlight),
+  tool('snap', 'Snap to objects', IconMagnet, settings.snap),
   tool('grid', 'Toggle grid', IconGridDots, viewport.grid),
   tool('labels', 'Relationship labels', IconTags, viewport.labels),
   tool('minimap', 'Toggle minimap', IconMap, viewport.mini),
 ])
 const visible = computed(() =>
-  Math.min(7, Math.max(0, Math.floor((viewport.size.width - 385) / 32))),
+  Math.min(tools.value.length, Math.max(0, Math.floor((viewport.size.width - 425) / 32))),
 )
 function insert(group: boolean) {
   const ids = selection.ids.filter((id) => diagram.positions[id])
@@ -91,7 +93,7 @@ const items = computed(() => [
     'Collapse or expand',
     IconBoxMultiple,
     false,
-    !selection.ids.some((id) => diagram.positions[id]),
+    !selection.ids.some((id) => diagram.points[id]),
   ),
   { separator: true },
   { label: 'Insert note', glyph: IconNote, command: () => insert(false) },

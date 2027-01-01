@@ -12,8 +12,8 @@ function formatCount(name: string, count: number) {
   return count + ' ' + name + (count === 1 ? '' : 's')
 }
 const counts = computed(() => [
-  { name: 'table', count: diagram.boxes.length, icon: IconTable },
-  { name: 'relationship', count: diagram.refs.length, icon: IconRelationManyToMany },
+  { name: 'table', count: diagram.visibleBoxes.length, icon: IconTable },
+  { name: 'relationship', count: diagram.visibleRefs.length, icon: IconRelationManyToMany },
   { name: 'enum', count: schema.snapshot.enums.length, icon: IconList },
 ])
 </script>

@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { defineAsyncComponent, ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { gridStep } from '@/domain/diagram/snapping'
 import { Stage } from 'vue-konva'
-import DiagramNotePopover from './DiagramNotePopover.vue'
 import { useViewportStore } from '../stores/viewport'
 import { useCanvasNavigation } from '../composables/useCanvasNavigation'
 import { useCanvasInteraction } from '../composables/useCanvasInteraction'
 import { useCanvasScene } from '../composables/useCanvasScene'
 import { useCanvasShortcuts } from '../composables/useCanvasShortcuts'
+const DiagramNotePopover = defineAsyncComponent(() => import('./DiagramNotePopover.vue'))
 const emit = defineEmits<{ (event: 'search' | 'help'): void }>()
 const el = ref<HTMLElement>()
 const viewport = useViewportStore()
@@ -19,9 +20,10 @@ useCanvasShortcuts(el, space, emit)
 
 const gridStyle = computed(() => {
   const { x, y, scale } = view.value
-  const step = Math.max(10, 22 * scale) + 'px'
+  const size = gridStep(scale) * scale
+  const step = size + 'px'
   return {
-    backgroundPosition: x + 'px ' + y + 'px',
+    backgroundPosition: x - size / 2 + 'px ' + (y - size / 2) + 'px',
     backgroundSize: step + ' ' + step,
     cursor: cursor.value,
   }
@@ -63,6 +65,13 @@ defineExpose({ focus: () => el.value?.focus() })
     @wheel.prevent="wheel"
   >
     <Stage v-if="viewport.size.width" ref="stageRef" :config="stage" />
-    <DiagramNotePopover :note="note" @keep="keep" @leave="leave" />
+    <DiagramNotePopover
+      v-if="note && el"
+      :canvas="el"
+      :note="note"
+      @dismiss="escape"
+      @keep="keep"
+      @leave="leave"
+    />
   </div>
 </template>

@@ -96,3 +96,9 @@ Track a project change version for all durable changes, including viewport and d
 Flush changes before switching projects. On confirmed deletion, cancel queued writes and drain in-flight writes before deleting the project and clearing its active pointer in one transaction. Ignore callbacks from closed sessions. When a last-opened pointer is missing or invalid, show the picker.
 
 Version the database and stored record format. Apply ordered migrations transactionally and validate the result before commit. On failure, abort the upgrade, keep the previous data, and surface recovery guidance. Avoid destructive resets and refuse to overwrite an unknown newer format.
+
+## Diagram display preferences
+
+Optional version-one fields include `detailLevel` (`all`, `keys`, `name`), `tableDetailOverrides` keyed by stable table ID and `collapsedGroupIds` containing group IDs. Defaults are all fields, no overrides and expanded groups. A temporary table collapse takes precedence over its override. Group cards derive their position from member bounds. Only member coordinates are persisted. A valid parse prunes obsolete IDs.
+
+Application preferences include `snap` and `guides` (both enabled), `snapGrid` (disabled) and `tolerance` (1–20 CSS pixels, default 5). Snap targets, guides and hover rectangles exist only during interaction.

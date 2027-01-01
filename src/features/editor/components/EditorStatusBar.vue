@@ -7,9 +7,10 @@ const editor = useEditorStore()
 </script>
 <template>
   <AppStatusBar>
-    <span v-if="editor.parsing" class="flex items-center gap-2"
+    <span v-if="editor.spinner" class="flex items-center gap-2"
       ><ProgressSpinner class="size-4" />Parsing…</span
     >
+    <span v-else-if="editor.parsing">Editing…</span>
     <span v-else-if="editor.error" class="text-red-500">Invalid DBML</span>
     <span v-else class="flex items-center gap-1.5 text-primary"
       ><IconCircleCheck :size="15" />Valid DBML</span

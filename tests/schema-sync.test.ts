@@ -28,8 +28,13 @@ test('only the latest edit can publish parser results, even if an earlier error 
   expect(parse).not.toHaveBeenCalled()
   await vi.advanceTimersByTimeAsync(1)
   expect(parse).toHaveBeenCalledExactlyOnceWith('Ta')
+  await vi.advanceTimersByTimeAsync(149)
+  expect(editor.spinner).toBe(false)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(editor.spinner).toBe(true)
 
   sync.edit('// valid')
+  expect(editor.spinner).toBe(false)
   await vi.advanceTimersByTimeAsync(delay)
   earlier.resolve({ error: { line: 1, column: 1, message: 'Stale error' } })
   await earlier.promise

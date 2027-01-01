@@ -217,3 +217,25 @@ test('task tags are scoped to comments and notes and can be disabled', async ({ 
   await expect(lines.getByText('FIXME', { exact: true })).toHaveCount(0)
   await expect(lines).toContainText('FIXME')
 })
+
+test('appearance previews use shared palettes and only Save changes Monaco', async ({ page }) => {
+  const editor = page.locator('.monaco-editor .monaco-editor-background').first()
+  const original = await editor.evaluate((el) => getComputedStyle(el).backgroundColor)
+  async function preview() {
+    await page.getByTitle('Settings', { exact: true }).click()
+    await page.getByRole('tab', { name: 'Appearance' }).click()
+    await page.getByRole('combobox', { name: 'Dark preset' }).click()
+    await page.getByRole('option', { name: 'One Dark Pro' }).click()
+    await expect(page.getByLabel('One Dark Pro preview')).toHaveCSS(
+      'background-color',
+      'rgb(40, 44, 52)',
+    )
+    await expect(editor).toHaveCSS('background-color', original)
+  }
+  await preview()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(editor).toHaveCSS('background-color', original)
+  await preview()
+  await page.getByText('Save settings').click()
+  await expect(editor).toHaveCSS('background-color', 'rgb(40, 44, 52)')
+})

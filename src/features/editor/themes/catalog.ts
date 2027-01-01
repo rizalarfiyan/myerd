@@ -1,7 +1,27 @@
 export const themes = {
   appearance: ['Follow application', 'Always dark', 'Always light'],
-  darkPreset: ['MyERD Dark', 'Midnight', 'Graphite', 'High Contrast Dark'],
-  lightPreset: ['MyERD Light', 'Paper', 'Ivory', 'High Contrast Light'],
+  darkPreset: [
+    'MyERD Dark',
+    'Midnight',
+    'Graphite',
+    'One Dark Pro',
+    'Dracula',
+    'Nord',
+    'Tokyo Night',
+    'GitHub Dark',
+    'High Contrast Dark',
+  ],
+  lightPreset: [
+    'MyERD Light',
+    'Paper',
+    'Ivory',
+    'One Light',
+    'GitHub Light',
+    'Solarized Light',
+    'Light Plus',
+    'Catppuccin Latte',
+    'High Contrast Light',
+  ],
 }
 export const keyOf = (name: string) => name.toLowerCase().replaceAll(' ', '-')
 export function themeName(p: {

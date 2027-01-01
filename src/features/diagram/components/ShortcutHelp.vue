@@ -21,6 +21,8 @@ const sections = [
       ['Horizontal pan', 'Shift + scroll'],
       ['Zoom at pointer', 'Ctrl + scroll'],
       ['Toggle selection', 'Shift or Ctrl/Cmd + click'],
+      ['Bypass snapping', 'Alt + drag'],
+      ['Move group', 'Drag group header'],
       ['Box selection', 'Drag empty space'],
       ['Select declaration', 'Double-click column'],
       ['Add cursor', 'Alt + click'],

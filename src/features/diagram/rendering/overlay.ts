@@ -62,3 +62,21 @@ export function drawPin(c: Pen, x: number, color: string) {
   c.fill(new Path2D('M-4 -6H4L3 -4V0L5 2H1L0 7L-1 2H-5L-3 0V-4Z'))
   c.restore()
 }
+export function drawGuides(c: Pen, guides: Partial<Point>, area: Point & Size, scale: number) {
+  if (guides.x === undefined && guides.y === undefined) return
+  c.save()
+  c.strokeStyle = '#26bfa9'
+  c.lineWidth = 1.5 / scale
+  c.setLineDash([6 / scale, 3 / scale])
+  c.beginPath()
+  if (guides.x !== undefined) {
+    c.moveTo(guides.x, area.y)
+    c.lineTo(guides.x, area.y + area.height)
+  }
+  if (guides.y !== undefined) {
+    c.moveTo(area.x, guides.y)
+    c.lineTo(area.x + area.width, guides.y)
+  }
+  c.stroke()
+  c.restore()
+}

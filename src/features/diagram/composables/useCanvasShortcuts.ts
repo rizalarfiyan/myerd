@@ -22,6 +22,7 @@ export const shortcuts = [
   ['up', 'ArrowUp', 'Pan up'],
   ['down', 'ArrowDown', 'Pan down'],
   ['clear', 'Escape', 'Clear selection'],
+  ['snap', 'S', 'Snap to objects'],
   ['grid', 'G', 'Toggle grid'],
   ['minimap', 'M', 'Toggle minimap'],
   ['search', 'Mod+Shift+F', 'Search tables or columns'],

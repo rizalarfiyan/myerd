@@ -1,3 +1,4 @@
+import type { DetailLevel } from '../diagram/projection'
 import { origin, type Options, type Positions } from '../diagram/types'
 export function defaultOptions(): Options {
   return { direction: 'RIGHT', spacing: 56, gap: 90, padding: 32 }
@@ -21,6 +22,9 @@ export function project(name: string, source = '') {
   }
 }
 export type Project = ReturnType<typeof project> & {
+  detailLevel?: DetailLevel
+  tableDetailOverrides?: Record<string, DetailLevel>
+  collapsedGroupIds?: string[]
   collapsed?: string[]
   pinned?: string[]
   showNotes?: boolean

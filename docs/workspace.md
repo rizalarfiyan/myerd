@@ -111,3 +111,13 @@ Zoom normally ranges from 10% to 300%. The lower bound decreases when a larger d
 ## Import and export
 
 Proposed defaults protect existing work. Import a validated DBML file into a new local project. On failure, leave the active project unchanged and show the reason. Export the current source even when it is invalid. Export PNG from the full diagram bounds with padding, including offscreen elements and excluding interaction controls. If the visible diagram is stale, require acknowledgment that the image represents the last valid schema. Disable image export when no diagram exists. See [open decisions](roadmap.md#open-decisions).
+
+## Detail, groups and alignment
+
+Open **Detail level** to choose **All fields**, **Keys only** or **Table name**. With tables selected, the second section overrides the project default for those tables. **Use project default** clears their overrides. Keys include primary keys, foreign keys and both ends of every reference. Search reveals a filtered column by expanding its group and showing all fields on its table.
+
+Drag a group header to move all members, including hidden ones. A lock means at least one member is pinned. Use the chevron to fold the group into a card with its table count and external links. Drag the card to move the group or expand it to restore the arrangement.
+
+Press **S** to toggle object snapping. Hold **Alt** during a drag for precise movement. **Settings → Diagram** controls guides, tolerance and optional grid snapping. Nearby edges and centers take priority over grid points.
+
+**Settings → Appearance** previews both presets. Save to apply or cancel to discard your choices. While typing, **Editing…** covers the debounce interval and the first 150 ms of validation. Longer checks show **Parsing…**.

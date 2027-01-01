@@ -6,6 +6,7 @@ export const useEditorStore = defineStore('editor', {
     valid: '',
     revision: 0,
     parsing: false,
+    spinner: false,
     error: undefined as Diagnostic | undefined,
     line: 1,
     selected: 0,

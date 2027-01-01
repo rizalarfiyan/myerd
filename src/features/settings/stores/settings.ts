@@ -9,6 +9,10 @@ const defaults = {
   highlight: true,
   animate: true,
   metadata: true,
+  snap: true,
+  guides: true,
+  snapGrid: false,
+  tolerance: 5,
   groupPadding: 16,
   dark: true,
   delay: 350,
@@ -31,6 +35,7 @@ export const generalFields = [
 ] as const
 
 export const diagramFields = [
+  { id: 'tolerance', label: 'Snap tolerance (px)', min: 1, max: 20 },
   { id: 'groupPadding', label: 'Group padding (px)', min: 6, max: 100 },
 ] as const
 export function preferences(saved: Record<string, unknown>) {
@@ -46,6 +51,9 @@ export function preferences(saved: Record<string, unknown>) {
     'tags',
     'highlight',
     'animate',
+    'snap',
+    'guides',
+    'snapGrid',
     'metadata',
   ] as const) {
     const value = saved[id]

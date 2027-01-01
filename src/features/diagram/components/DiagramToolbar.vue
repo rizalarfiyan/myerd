@@ -4,6 +4,7 @@ import { IconPointer, IconHandStop, IconSitemap, IconSearch } from '@tabler/icon
 import ArrangementMenu from './ArrangementMenu.vue'
 import Toolbar from 'primevue/toolbar'
 import Button from 'primevue/button'
+import DetailMenu from './DetailMenu.vue'
 import DiagramTools from './DiagramTools.vue'
 import AppIconButton from '@/components/ui/AppIconButton.vue'
 import { useDiagramCommands } from '../composables/useDiagramCommands'
@@ -61,6 +62,7 @@ function mode(pan: boolean) {
     </template>
     <template #end>
       <AppIconButton label="Search tables" :icon="IconSearch" @click="emit('search')" />
+      <DetailMenu @focus="emit('focus')" />
       <DiagramTools @focus="emit('focus')" />
     </template>
   </Toolbar>

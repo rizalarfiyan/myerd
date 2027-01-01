@@ -104,7 +104,7 @@ export function zoom(v: View, point: Point, value: number) {
     y: point.y - ((point.y - v.y) * scale) / v.scale,
   }
 }
-export const portY = (b: Box, i: number) => (b.collapsed ? header / 2 : anchor(i))
+export const portY = (b: Box, i: number) => (b.collapsed ? b.height / 2 : anchor(i))
 export const anchor = (index: number) => header + 7 + row * (index + 0.5)
 export function paths(
   boxes: Box[],
