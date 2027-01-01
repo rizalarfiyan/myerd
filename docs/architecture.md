@@ -45,7 +45,7 @@ The source save path runs independently of parsing. The diagram can update incre
 
 The root provides one [workspace session](../src/composables/useWorkspaceSession.ts). Descendants inject its commands and read focused stores directly. The session coordinates project changes, parser revisions, layout cancellation, save scheduling and cleanup. The [parser client](../src/services/parser/client.ts) starts a worker while the workspace mounts and IndexedDB opens. Imports and editor validation share this client. A failed worker settles pending requests with diagnostics and the next parse starts a replacement. Monaco loads asynchronously and owns its editor instance. Diagram painting is shared between Konva and PNG export. The export uses the complete scene without selection or viewport clipping.
 
-[Project records](../src/features/projects/composables/useProjectRecord.ts) assemble the version-one IndexedDB format from durable values. Replace shallow snapshots, positions, routes and layout options atomically. Drag previews stay in selection state until release. A pending write only clears the dirty status when the session and change version still match. Preserve the previous valid source when saving an invalid draft.
+[Project records](../src/features/projects/composables/useProjectRecord.ts) assemble the version-one IndexedDB format from durable values. Replace shallow snapshots, positions, routes and layout options atomically. The drag composable keeps the preview outside the stores until release. A pending write only clears the dirty status when the session and change version still match. Preserve the previous valid source when saving an invalid draft.
 
 ## State ownership
 
@@ -54,9 +54,9 @@ The root provides one [workspace session](../src/composables/useWorkspaceSession
 | Project   | Active ID, metadata, local project list and session number                | Save status and busy state                       |
 | Editor    | Current DBML, source revision and last valid DBML                         | Parse status, diagnostics and cursor position    |
 | Schema    | Last valid normalized snapshot with source ranges                         | Table, relationship and enum counts              |
-| Diagram   | World positions, hidden IDs, table colors and layout options              | Measured boxes, routes, bounds and layout status |
+| Diagram   | Table and card positions, hidden IDs, table colors and layout options     | Measured boxes, routes, bounds and layout status |
 | Viewport  | Pan, scale, grid, minimap and relationship label visibility               | Viewport dimensions and pending fit              |
-| Selection | Selected table or relationship and interaction mode                       | Drag preview                                     |
+| Selection | Selected table, card or relationship and interaction mode                 | Focused column                                   |
 | Settings  | Theme, editor options, scroll speed, parse debounce and import size limit | Effective theme in Monaco and the canvas         |
 
 The autosave composable tracks changes for queued writes. The layout composable tracks the current request and checks the project, session and revision before applying a result.
@@ -66,8 +66,10 @@ DBML defines schema meaning. The schema store is its last successful interpretat
 ## Rendering strategy
 
 - Measure the header and column labels with the same font metrics, padding, icon widths, and row heights used to draw them. Invalidate measurements when content or typography changes.
-- Separate grid, relationships, tables, and interaction overlays into layers. Disable listening on decorative shapes. Keep selectable line hit areas interactive.
-- Key table components by stable identity. Batch redraws per frame. During a drag, derive displayed positions and edge paths from a temporary preview. Commit once at drag end.
+- Vue owns the stage and CSS grid. The [Konva scene](../src/features/diagram/rendering/scene.ts) owns four non-listening layers for group frames, relationships, elements and interaction. Canvas pointer handlers hit-test committed geometry in world coordinates.
+- Keep visible tables and cards keyed by stable identity. Reuse matching appearances across source edits. Limit the shape cache to four million raster pixels, skip low zoom and oversized shapes, and release entries on culling or teardown.
+- On drag start, move the active node to the interaction layer and omit attached lines from the static layer. An [adjacency index](../src/domain/diagram/connections.ts) limits routing to the moving table’s references. Batch movement once per animation frame. The minimap and group frames use committed positions. Drop commits one update. Cancellation restores the original geometry.
+- The virtualized explorer derives sections and rows from the full schema, including hidden tables. Selection and column highlighting live on the interaction layer and stay out of PNG output.
 - Convert pointer coordinates through the inverse viewport transform. For screen coordinates relative to the stage, `world = (screen - pan) / scale`. For cursor zoom, compute the old world point first, then set `pan = screen - world * newScale`.
 - Cull offscreen content and simplify detail at low zoom when profiling shows a need. Generate exports from the complete scene so display optimizations cannot truncate the PNG.
 

@@ -1,24 +1,11 @@
 <script setup lang="ts">
-import { IconGripHorizontal } from '@tabler/icons-vue'
 import { useDiagramStore } from '../stores/diagram'
 import { useMinimap } from '../composables/useMinimap'
 const diagram = useDiagramStore()
-const { style, size, frame, mini, start, pan, click, end, grab, move, release, reset } =
-  useMinimap()
+const { size, frame, mini, start, pan, click, end } = useMinimap()
 </script>
 <template>
-  <div class="floating touch-none overflow-hidden select-none" :style="style">
-    <div
-      class="flex h-[22px] cursor-grab items-center justify-center bg-panel text-muted active:cursor-grabbing"
-      title="Drag to move · Double-click to reset"
-      aria-label="Move minimap"
-      @pointerdown.prevent="grab"
-      @pointermove="move"
-      @lostpointercapture="release"
-      @dblclick="reset"
-    >
-      <IconGripHorizontal :size="16" />
-    </div>
+  <div class="floating bottom-4 right-4 touch-none overflow-hidden select-none">
     <svg
       class="cursor-crosshair touch-none active:cursor-grabbing"
       :width="size.width"
@@ -30,25 +17,46 @@ const { style, size, frame, mini, start, pan, click, end, grab, move, release, r
       aria-label="Minimap"
     >
       <g :transform="`translate(${mini.x} ${mini.y}) scale(${mini.scale})`">
+        <rect
+          v-for="g in diagram.groups"
+          :key="g.id"
+          :x="g.x"
+          :y="g.y"
+          :width="g.width"
+          :height="g.height"
+          :stroke="g.color"
+          vector-effect="non-scaling-stroke"
+          :fill="g.color"
+          fill-opacity=".12"
+        />
         <polyline
-          v-for="line in diagram.previewLines"
+          v-for="line in diagram.lines"
           :key="line.id"
           :points="line.points.join(' ')"
           fill="none"
-          stroke="#74869f"
+          :stroke="line.ref.color ?? '#74869f'"
           vector-effect="non-scaling-stroke"
           stroke-width=".65"
         />
         <rect
           v-for="{ box, color } in diagram.tables"
           :key="box.id"
-          :x="diagram.visiblePositions[box.id]?.x"
-          :y="diagram.visiblePositions[box.id]?.y"
+          :x="diagram.positions[box.id]?.x"
+          :y="diagram.positions[box.id]?.y"
           :width="box.width"
           :height="box.height"
           :fill="color"
           fill-opacity=".65"
           rx="12"
+        />
+        <rect
+          v-for="card in diagram.cards"
+          :key="card.id"
+          :x="diagram.notePositions[card.id]?.x"
+          :y="diagram.notePositions[card.id]?.y"
+          :width="card.width"
+          :height="card.height"
+          :fill="card.note.color ?? '#ffedac'"
         />
         <rect
           :x="frame.x"

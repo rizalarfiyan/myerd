@@ -1,7 +1,11 @@
+import { drawNote, drawGroup } from '@/features/diagram/rendering/annotations'
 import { drawLine, drawTable } from '@/features/diagram/rendering/paint'
 import type { useDiagramStore } from '@/features/diagram/stores/diagram'
 export async function renderPng(
-  diagram: Pick<ReturnType<typeof useDiagramStore>, 'extent' | 'lines' | 'tables' | 'positions'>,
+  diagram: Pick<
+    ReturnType<typeof useDiagramStore>,
+    'extent' | 'lines' | 'tables' | 'positions' | 'groups' | 'cards' | 'notePositions'
+  >,
   dark: boolean,
   labels: boolean,
 ) {
@@ -15,9 +19,11 @@ export async function renderPng(
   c.fillRect(0, 0, canvas.width, canvas.height)
   c.scale(scale, scale)
   c.translate(40 - b.x, 40 - b.y)
+  diagram.groups.forEach((g) => drawGroup(c, g, dark))
   diagram.lines.forEach((line) => drawLine(c, line, dark, labels))
   for (const { table, box, color } of diagram.tables)
     drawTable(c, table, box, diagram.positions[box.id]!, color, dark)
+  for (const card of diagram.cards) drawNote(c, card, diagram.notePositions[card.id]!)
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve))
   if (!blob) throw new Error('Could not generate image')
   return blob

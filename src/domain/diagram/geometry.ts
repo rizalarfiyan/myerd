@@ -13,7 +13,7 @@ export function measure(t: Table, width: (text: string) => number): Box {
       Math.max(
         222,
         width(t.name) + 86,
-        ...t.columns.map((c) => width(c.name) + width(c.type) + 72),
+        ...t.columns.map((c) => width(c.name) + width(c.type) + (c.note ? 94 : 72)),
       ),
     ),
     height: header + row * t.columns.length + 14,

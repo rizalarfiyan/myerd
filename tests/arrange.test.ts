@@ -27,7 +27,7 @@ TableGroup sales {
 const input: LayoutInput = {
   boxes: schema.tables.map((t) => measure(t, (s) => s.length * 7)),
   refs: schema.refs,
-  groups: schema.groups!,
+  groups: schema.groups.map((g) => g.members),
   options: defaultOptions(),
 }
 const [customer, orders, item, payment] = input.boxes.map((b) => b.id) as [

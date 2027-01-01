@@ -25,7 +25,7 @@ const actions = computed(() => [
     label: 'PNG image',
     glyph: IconPhoto,
     command: png,
-    disabled: !diagram.boxes.length || editor.parsing,
+    disabled: !diagram.hasContent || editor.parsing,
   },
 ])
 function choose() {

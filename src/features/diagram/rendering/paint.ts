@@ -1,7 +1,7 @@
 import { header, anchor, type Box, type Path } from '@/domain/diagram/geometry'
 import type { Point } from '@/domain/diagram/types'
 import type { Table } from '@/domain/schema/types'
-import { palette } from './palette'
+import { contrast, palette } from './palette'
 type Pen = CanvasRenderingContext2D
 
 function line(c: Pen, ...points: number[]) {
@@ -35,7 +35,6 @@ export function drawTable(
   p: Point,
   color: string,
   dark: boolean,
-  selected = false,
   detail = true,
 ) {
   const matrix = c.getTransform()
@@ -65,29 +64,31 @@ export function drawTable(
   c.shadowOffsetY = 4
   c.fill()
   c.shadowColor = 'transparent'
-  c.lineWidth = selected ? 2 : 1.2
-  c.strokeStyle = selected ? '#39d7c2' : theme.border
+  c.lineWidth = 1.2
+  c.strokeStyle = theme.border
   c.stroke()
   c.clip()
-  c.fillStyle = color + theme.tint
+  const ink = t.headerColor ? contrast(t.headerColor) : undefined
+  c.fillStyle = t.headerColor ?? color + theme.tint
   c.fillRect(0, 0, w, header)
   c.strokeStyle = color + '55'
   line(c, 0, header, w, header)
   c.lineWidth = 1.65
-  c.strokeStyle = theme.icon ?? color
+  c.strokeStyle = ink ?? theme.icon ?? color
   c.beginPath()
   c.roundRect(15, 13.5, 16, 15, 2)
   c.stroke()
   line(c, 15, 18.5, 31, 18.5)
   line(c, 20, 19, 20, 28)
   c.textBaseline = 'middle'
-  c.fillStyle = theme.title
+  c.fillStyle = ink ?? theme.title
   c.font = '650 15px Inter,sans-serif'
   c.fillText(t.name, 41, 22, w - 54)
   t.columns.forEach((col, i) => {
     const y = anchor(i)
-    if (col.pk) keyIcon(c, col.fk ? 11 : 21, y, false, dark)
-    if (col.fk) keyIcon(c, col.pk ? 27 : 21, y, true, dark)
+    const both = col.pk && col.fk
+    if (col.pk) keyIcon(c, both ? 11 : 21, y, false, dark)
+    if (col.fk) keyIcon(c, both ? 27 : 21, y, true, dark)
     c.textAlign = 'left'
     c.font = '500 13px Inter,sans-serif'
     c.fillStyle = theme.field
@@ -95,7 +96,16 @@ export function drawTable(
     c.textAlign = 'right'
     c.fillStyle = theme.type
     c.font = '12px Inter,sans-serif'
-    c.fillText(col.type, w - 14, y)
+    let typeX = w - 14
+    if (col.note) typeX -= 20
+    c.fillText(col.type, typeX, y)
+    if (col.note) {
+      c.strokeStyle = theme.type
+      c.lineWidth = 1.2
+      c.strokeRect(w - 24, y - 6, 12, 11)
+      line(c, w - 21, y - 2, w - 15, y - 2)
+      line(c, w - 21, y + 1, w - 17, y + 1)
+    }
   })
   c.restore()
 }
@@ -110,13 +120,20 @@ export function drawLine(
   const theme = palette(dark)
   const a = path.points
   c.save()
-  c.strokeStyle = selected ? '#2dd4bf' : theme.line
+  c.strokeStyle = path.ref.color ?? theme.line
   c.lineWidth = selected ? 2.8 : 1.6
   c.lineJoin = 'round'
   c.beginPath()
   c.moveTo(a[0]!, a[1]!)
   for (let i = 2; i < a.length - 2; i += 2) c.arcTo(a[i]!, a[i + 1]!, a[i + 2]!, a[i + 3]!, 6)
   c.lineTo(a.at(-2)!, a.at(-1)!)
+  if (selected) {
+    c.save()
+    c.strokeStyle = '#2dd4bf99'
+    c.lineWidth = 7
+    c.stroke()
+    c.restore()
+  }
   c.stroke()
   if (!detail && c.getTransform().a < 0.28) {
     c.restore()

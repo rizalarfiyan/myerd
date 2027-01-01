@@ -32,11 +32,15 @@ export function useSchemaSync(parseSource: ReturnType<typeof createParserClient>
       snapshot.tables.length > 0 && !snapshot.tables.some((t) => diagram.positions[t.id])
     schema.snapshot = snapshot
     selection.selected = ''
-    selection.preview = undefined
+    selection.column = ''
+    const savedNotes = diagram.notePositions
+    const newNotes =
+      !diagram.boxes.length && !!diagram.cards.length && !Object.keys(savedNotes).length
     diagram.positions = reconcile(diagram.allBoxes, diagram.positions, diagram.options.spacing)
     diagram.hidden = diagram.hidden.filter((id) => Object.hasOwn(diagram.positions, id))
-    if (initial || viewport.needFit) fitAll()
-    if (initial) layout.arrange({ initial: true })
+    diagram.reconcileNotes()
+    if (initial || viewport.needFit || newNotes) fitAll()
+    if (initial) layout.arrange({ initial: true, savedNotes })
   }
   function accept(snapshot: Schema) {
     editor.parsing = false

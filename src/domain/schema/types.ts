@@ -22,6 +22,8 @@ export type Column = {
   note?: string
 }
 export type Table = {
+  schema: string
+  headerColor?: string
   location?: Location
   id: string
   name: string
@@ -32,6 +34,7 @@ export type Table = {
 }
 export type End = { table: string; rows: number[]; many: boolean }
 export type Relation = {
+  color?: string
   location?: Location
   onUpdate?: string
   onDelete?: string
@@ -40,8 +43,17 @@ export type Relation = {
   from: End
   to: End
 }
+export type TableGroup = {
+  id: string
+  name: string
+  color?: string
+  members: string[]
+  note?: string
+}
+export type StickyNote = { id: string; name: string; text: string; color?: string }
 export type Schema = {
-  groups?: string[][]
+  groups: TableGroup[]
+  notes: StickyNote[]
   tables: Table[]
   refs: Relation[]
   enums: { schema: string; name: string; values: { name: string; note?: string }[] }[]
@@ -49,4 +61,4 @@ export type Schema = {
   warning?: string
 }
 export type Diagnostic = { message: string; line: number; column: number }
-export const empty = (): Schema => ({ tables: [], refs: [], enums: [] })
+export const empty = (): Schema => ({ groups: [], notes: [], tables: [], refs: [], enums: [] })

@@ -1,22 +1,22 @@
 import { wheelDelta } from '@/domain/diagram/navigation'
 import { useSettingsStore } from '@/features/settings/stores/settings'
 import { ref, computed, type Ref } from 'vue'
-import { useWorkspaceSession } from '@/composables/useWorkspaceSession'
-import { useProjectStore } from '@/features/projects/stores/project'
+import { useDiagramDrag, type SceneRef } from './useDiagramDrag'
+import { useDiagramHover } from './useDiagramHover'
 import type { Point } from '@/domain/diagram/types'
 import { useViewportStore } from '../stores/viewport'
 import { useDiagramStore } from '../stores/diagram'
 import { useSelectionStore } from '../stores/selection'
 import { useCanvasNavigation } from './useCanvasNavigation'
-export function useCanvasInteraction(el: Ref<HTMLElement | undefined>) {
-  const projects = useProjectStore(),
-    diagram = useDiagramStore(),
+export function useCanvasInteraction(el: Ref<HTMLElement | undefined>, scene: SceneRef) {
+  const diagram = useDiagramStore(),
     selection = useSelectionStore()
   const viewport = useViewportStore(),
     view = computed(() => viewport.view)
   const settings = useSettingsStore()
-  const { navigate, pan, zoomBy } = useCanvasNavigation()
-  const { layout } = useWorkspaceSession()
+  const { pan, zoomBy } = useCanvasNavigation()
+  const drag = useDiagramDrag(scene),
+    hint = useDiagramHover()
   const space = ref(false),
     hover = ref(false)
   const cursor = computed(() => {
@@ -33,13 +33,13 @@ export function useCanvasInteraction(el: Ref<HTMLElement | undefined>) {
     return { x: (p.x - v.x) / v.scale, y: (p.y - v.y) / v.scale }
   }
   function hit(p: Point) {
-    return diagram.boxes
-      .slice()
-      .reverse()
-      .find((b) => {
-        const t = diagram.visiblePositions[b.id]!
-        return p.x >= t.x && p.y >= t.y && p.x <= t.x + b.width && p.y <= t.y + b.height
-      })
+    for (const boxes of [diagram.cards, diagram.boxes]) {
+      for (let index = boxes.length - 1; index >= 0; index--) {
+        const b = boxes[index]!
+        const t = diagram.positions[b.id] ?? diagram.notePositions[b.id]
+        if (t && p.x >= t.x && p.y >= t.y && p.x <= t.x + b.width && p.y <= t.y + b.height) return b
+      }
+    }
   }
   function edge(p: Point) {
     const margin = 7 / view.value.scale
@@ -56,57 +56,60 @@ export function useCanvasInteraction(el: Ref<HTMLElement | undefined>) {
       return false
     })
   }
-  let drag: { id: string; start: Point; origin: Point; session: number } | undefined
   function down(e: PointerEvent) {
     if (e.button > 1 || !e.isPrimary) return
     el.value!.focus()
-    const pan = selection.pan || space.value || e.button === 1
+    hint.clear()
     const p = world(e),
-      box = pan ? undefined : hit(p)
-    if (!pan) selection.selected = box?.id ?? edge(p)?.ref.id ?? ''
-    if (!pan && !box && e.pointerType !== 'touch') return
-    if (box) layout.cancel()
-    el.value!.setPointerCapture(e.pointerId)
-    drag = {
-      id: box?.id ?? '',
-      session: projects.session,
-      start: pointer(e),
-      origin: box ? diagram.visiblePositions[box.id]! : view.value,
+      panning = selection.pan || space.value || e.button === 1
+    const box = panning ? undefined : hit(p)
+    if (!panning) {
+      selection.selected = box?.id ?? edge(p)?.ref.id ?? ''
+      selection.column = ''
+      if (!box && e.pointerType !== 'touch') return
     }
+    el.value!.setPointerCapture(e.pointerId)
+    drag.begin(box?.id ?? '', pointer(e))
   }
   function move(e: PointerEvent) {
-    if (!drag) {
-      hover.value = !!hit(world(e))
-      return
-    }
-    if (drag.session !== projects.session) return
-    const p = pointer(e),
-      s = drag.id ? view.value.scale : 1
-    const point = {
-      x: drag.origin.x + (p.x - drag.start.x) / s,
-      y: drag.origin.y + (p.y - drag.start.y) / s,
-    }
-    if (drag.id) selection.preview = { point, id: drag.id }
-    else navigate({ ...point, scale: view.value.scale })
+    if (!e.isPrimary) return
+    if (drag.active()) return drag.move(pointer(e))
+    const p = world(e),
+      box = hit(p)
+    hover.value = !!box
+    hint.show(p, box)
   }
-  function end() {
-    if (
-      drag?.session === projects.session &&
-      selection.preview &&
-      diagram.positions[selection.preview.id]
-    )
-      diagram.positions = {
-        ...diagram.positions,
-        [selection.preview.id]: { ...selection.preview.point },
-      }
-    selection.preview = undefined
-    drag = undefined
+  function end(e: PointerEvent) {
+    if (!e.isPrimary) return
+    const tapped = drag.active() && !drag.moved()
+    drag.end()
+    if (tapped && !space.value && !selection.pan) {
+      const p = world(e)
+      hint.show(p, hit(p), true)
+    }
+  }
+  function escape() {
+    drag.cancel()
+    hint.clear()
   }
   function wheel(e: WheelEvent) {
+    hint.clear()
+    if (drag.active()) return
     const { x, y } = wheelDelta(e, viewport.size)
     if (e.ctrlKey || e.metaKey) return zoomBy(Math.exp(-(y || x) * 0.0015), pointer(e))
     const speed = settings.scrollSpeed / 100
     pan(x * speed, y * speed)
   }
-  return { cursor, space, wheel, down, move, end }
+  return {
+    note: hint.note,
+    leave: hint.clear,
+    escape,
+    cancel: drag.cancel,
+    cursor,
+    space,
+    wheel,
+    down,
+    move,
+    end,
+  }
 }

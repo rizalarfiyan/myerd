@@ -135,3 +135,23 @@ Load the production assets, block network access, and complete the [review flow]
 **Measure responsiveness** · PERF-001
 
 Run the [benchmark protocol](test-plan.md#benchmark-protocol) for all three dataset sizes. Include the reference environment, timing distributions, traces, debounce checks, and comparison to each target. Record misses with their release disposition. A missing run is unverified.
+
+## Diagram enhancements
+
+### AC-20
+
+**Inspect annotated DBML** · DGM-013, DGM-014, DGM-015
+
+Import the [annotated schema](../tests/fixtures/annotated.ts). Check the table header, reference, group frame and standalone card in both themes and in a PNG exported while zoomed in. Hover the annotated column and group label to read their notes. Drag the card, save and reload. Its new position survives, the table positions stay unchanged and the original source still matches. Edit the note text in DBML and confirm its position survives.
+
+### AC-21
+
+**Find and reveal a column** · CVS-008, CVS-010
+
+Open the explorer with the toolbar or Ctrl/Cmd + Shift + F on the canvas. Switch between schema and table group. Hide a group, search for a column with mixed case and choose the highlighted result. Its table reappears with its row highlighted. Other hidden members remain hidden. Escape returns focus to the canvas. Click the minimap to center the viewport, then drag its viewport rectangle. The panel stays fixed at the bottom right.
+
+### AC-22
+
+**Isolate redraws while dragging** · DGM-009, PERF-001
+
+Drag a table with multiple references, including a self-reference and a composite key. All its attached lines follow the moving table. Unrelated lines and other tables remain stationary. Between the initial layer transfer and drop, the [drag probe](../e2e/drag.ts) must count redraws only on the interaction layer. Confirm the minimap and group bounds update after drop.

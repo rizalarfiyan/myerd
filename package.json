@@ -14,7 +14,7 @@
     "lint:eslint": "eslint . --fix --cache",
     "format": "oxfmt src/",
     "test": "vitest run tests",
-    "test:e2e": "playwright test workspace navigation",
+    "test:e2e": "playwright test workspace navigation annotations",
     "benchmark": "BENCH=1 playwright test performance --workers=1"
   },
   "dependencies": {

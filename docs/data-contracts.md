@@ -76,7 +76,9 @@ On a current error, malformed result, or worker crash, retain the previous or pr
 
 ## Local records and writes
 
-Version-one records accept an optional `hidden` array of stable table IDs. An absent array means every table is visible. Source changes prune removed IDs. The viewport, table visibility and positions belong to each project, while editor preferences and the relative minimap location belong to the browser profile.
+Version-one records accept an optional `hidden` array of stable table IDs. An absent array means every table is visible. Source changes prune removed IDs. The optional `notePositions` map stores world coordinates by standalone note identity. Old records default to an empty map. Source changes preserve positions for matching names and drop removed cards. Each project stores its own viewport, table visibility and positions. Editor preferences belong to the browser profile.
+
+Normalize three- or six-digit hex colors to six digits for table headers, references, groups and sticky notes. The source remains unchanged. Group records carry the declared name, ordered member table keys and optional note. Group bounds, wrapped card lines, canvas caches and active search results are transient.
 
 | Location                                | Data                                                                                                                                                                                                       |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -1,3 +1,4 @@
+import { focusTable, measureDrag } from './drag'
 import { test, expect } from '@playwright/test'
 function fixture(count: number) {
   return Array.from(
@@ -38,6 +39,10 @@ for (const count of [100, 500, 1000]) {
     await page.evaluate(
       () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
     )
-    console.log({ count, boot, importMs: parsed - start, initialLayoutMs: Date.now() - parsed })
+    const initialLayoutMs = Date.now() - parsed
+    const canvas = page.getByLabel('Diagram canvas')
+    await focusTable(canvas, 't0')
+    const drag = await measureDrag(canvas, 60)
+    console.log({ count, boot, importMs: parsed - start, initialLayoutMs, drag })
   })
 }

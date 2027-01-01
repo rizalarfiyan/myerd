@@ -1,3 +1,4 @@
+import { focusTable, measureDrag } from './drag'
 import { test, expect, type Locator } from '@playwright/test'
 
 test.beforeEach(async ({ page }) => {
@@ -17,7 +18,7 @@ async function drag(locator: Locator, dx: number, dy: number) {
   await page.mouse.up()
 }
 
-test('scroll pans, ctrl-scroll zooms, and minimap movement is separate from viewport dragging', async ({
+test('scroll pans, ctrl-scroll zooms, and the minimap stays fixed during viewport dragging', async ({
   page,
 }) => {
   const canvas = page.getByLabel('Diagram canvas')
@@ -33,17 +34,13 @@ test('scroll pans, ctrl-scroll zooms, and minimap movement is separate from view
   await page.mouse.wheel(0, -480)
   await page.keyboard.up('Control')
   await expect(zoom).not.toHaveText(original)
-  const handle = page.getByLabel('Move minimap', { exact: true })
-  const left = (await handle.boundingBox())!.x
+  const map = page.getByLabel('Minimap', { exact: true })
+  const left = (await map.boundingBox())!.x
   const after = await position()
-  await drag(handle, -100, -80)
-  expect((await handle.boundingBox())!.x).toBeCloseTo(left - 100, 0)
-  expect(await position()).toBe(after)
-  await drag(page.getByLabel('Minimap', { exact: true }), 14, 10)
+  await drag(map, 14, 10)
   await expect.poll(position).not.toBe(after)
-  await page.reload()
-  await expect(handle).toBeVisible()
-  expect((await handle.boundingBox())!.x).toBeCloseTo(left - 100, 0)
+  expect((await map.boundingBox())!.x).toBeCloseTo(left, 0)
+  await expect(page.getByLabel('Move minimap')).toHaveCount(0)
 })
 
 test('canvas shortcuts open help and table search, visibility persists and focusing restores a table', async ({
@@ -59,7 +56,7 @@ test('canvas shortcuts open help and table search, visibility persists and focus
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await canvas.focus()
   await page.keyboard.press('Control+Shift+f')
-  const input = page.getByPlaceholder('Search tables')
+  const input = page.getByPlaceholder('Search tables or columns')
   await input.fill('USERS')
   await page.getByRole('button', { name: 'Hide users' }).click()
   await expect(page.getByRole('button', { name: 'Show users' })).toBeVisible()
@@ -127,4 +124,10 @@ test('zoom bounds stop repeated wheel input and minimap clicks center the view',
   const before = await position()
   await page.getByLabel('Minimap', { exact: true }).click({ position: { x: 100, y: 50 } })
   await expect.poll(position).not.toBe(before)
+})
+
+test('only the interaction layer redraws during a table drag', async ({ page }) => {
+  const canvas = page.getByLabel('Diagram canvas')
+  await focusTable(canvas, 'users')
+  await measureDrag(canvas)
 })

@@ -4,12 +4,13 @@ import { measure, paths, bounds } from '@/domain/diagram/geometry'
 import type { Positions } from '@/domain/diagram/types'
 import { defaultOptions } from '@/domain/project/project'
 import { useSchemaStore } from '@/features/editor/stores/schema'
-import { useSelectionStore } from './selection'
+import { frames, measureNote, placeNotes } from '@/domain/diagram/annotations'
+import { union } from '@/domain/diagram/navigation'
 import { tableColor } from '../rendering/palette'
 
 export const useDiagramStore = defineStore('diagram', () => {
   const schema = useSchemaStore()
-  const selection = useSelectionStore()
+  const notePositions = shallowRef<Positions>({})
   const positions = shallowRef<Positions>({})
   const routes = shallowRef<Record<string, number[]>>({})
   const colors = shallowRef<Record<string, number>>({})
@@ -29,23 +30,35 @@ export const useDiagramStore = defineStore('diagram', () => {
       (r) => !excluded.value.has(r.from.table) && !excluded.value.has(r.to.table),
     ),
   )
-  const visiblePositions = computed(() => {
-    const drag = selection.preview
-    if (!drag) return positions.value
-    return { ...positions.value, [drag.id]: drag.point }
-  })
   const lines = computed(() => paths(boxes.value, positions.value, refs.value, routes.value))
-  const previewLines = computed(() => {
-    if (!selection.preview) return lines.value
-    return paths(boxes.value, visiblePositions.value, refs.value, routes.value)
+  const groups = computed(() => frames(schema.snapshot.groups, boxes.value, positions.value))
+  const cards = computed(() => {
+    if (!schema.snapshot.notes.length) return []
+    const ctx = document.createElement('canvas').getContext('2d')!
+    ctx.font = '13px Inter,sans-serif'
+    return schema.snapshot.notes.map((n) => measureNote(n, (s) => ctx.measureText(s).width))
   })
-  const extent = computed(() => bounds(boxes.value, positions.value, lines.value))
+  const content = computed(() =>
+    groups.value.reduce(
+      (rect, g) => union(rect, g),
+      bounds(boxes.value, positions.value, lines.value),
+    ),
+  )
+  const extent = computed(() => {
+    if (!cards.value.length) return content.value
+    const rect = bounds(cards.value, notePositions.value)
+    return boxes.value.length ? union(content.value, rect) : rect
+  })
+  const hasContent = computed(() => !!(cards.value.length || boxes.value.length))
+  function reconcileNotes(saved = notePositions.value) {
+    notePositions.value = placeNotes(cards.value, saved, content.value)
+  }
   const tables = computed(() =>
     allBoxes.value
       .map((box, i) => ({
         box,
         table: schema.snapshot.tables[i]!,
-        color: tableColor(colors.value[box.id] ?? i),
+        color: schema.snapshot.tables[i]!.headerColor ?? tableColor(colors.value[box.id] ?? i),
       }))
       .filter(({ box }) => !excluded.value.has(box.id)),
   )
@@ -60,9 +73,13 @@ export const useDiagramStore = defineStore('diagram', () => {
     options,
     layout,
     boxes,
-    visiblePositions,
+    cards,
+    notePositions,
+    groups,
+    hasContent,
+    reconcileNotes,
     lines,
-    previewLines,
+
     extent,
     tables,
   }

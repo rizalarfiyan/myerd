@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { Stage, Layer, Shape } from 'vue-konva'
+import { Stage } from 'vue-konva'
+import DiagramNotePopover from './DiagramNotePopover.vue'
 import { useViewportStore } from '../stores/viewport'
 import { useCanvasNavigation } from '../composables/useCanvasNavigation'
 import { useCanvasInteraction } from '../composables/useCanvasInteraction'
@@ -11,9 +12,13 @@ const el = ref<HTMLElement>()
 const viewport = useViewportStore()
 const view = computed(() => viewport.view)
 const { resize } = useCanvasNavigation()
-const { cursor, space, wheel, down, move, end } = useCanvasInteraction(el)
+const { stageRef, scene } = useCanvasScene()
+const { cursor, space, wheel, down, move, end, cancel, note, leave, escape } = useCanvasInteraction(
+  el,
+  scene,
+)
 useCanvasShortcuts(el, space, emit)
-const { tables, edges } = useCanvasScene()
+
 const gridStyle = computed(() => {
   const { x, y, scale } = view.value
   const step = Math.max(10, 22 * scale) + 'px'
@@ -50,15 +55,16 @@ defineExpose({ focus: () => el.value?.focus() })
     @keyup.space="space = false"
     @blur="space = false"
     @pointerdown.prevent="down"
+    @blur.capture="leave"
     @pointermove="move"
     @pointerup="end"
-    @pointercancel="end"
-    @lostpointercapture="end"
+    @pointercancel="cancel"
+    @pointerleave="leave"
+    @keydown.esc="escape"
+    @lostpointercapture="cancel"
     @wheel.prevent="wheel"
   >
-    <Stage v-if="viewport.size.width" :config="stage">
-      <Layer><Shape :config="edges" /></Layer>
-      <Layer><Shape v-for="config in tables" :key="config.id" :config="config" /></Layer>
-    </Stage>
+    <Stage v-if="viewport.size.width" ref="stageRef" :config="stage" />
+    <DiagramNotePopover v-if="note" :key="note.id" :note="note" />
   </div>
 </template>

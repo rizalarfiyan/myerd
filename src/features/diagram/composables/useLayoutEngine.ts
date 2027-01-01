@@ -39,10 +39,12 @@ export function useLayoutEngine() {
   }
   function arrange({
     initial = false,
+    savedNotes,
     mode = 'layered',
     direction = diagram.options.direction,
   }: {
     initial?: boolean
+    savedNotes?: typeof diagram.notePositions
     mode?: Arrangement
     direction?: typeof diagram.options.direction
   } = {}) {
@@ -74,6 +76,7 @@ export function useLayoutEngine() {
           return failed()
         diagram.positions = { ...diagram.positions, ...data.positions }
         diagram.routes = data.routes
+        if (savedNotes) diagram.reconcileNotes(savedNotes)
         cancel()
         if (!initial || before === viewport.view) fitAll()
       }
@@ -82,7 +85,7 @@ export function useLayoutEngine() {
         input: {
           boxes: diagram.boxes,
           refs: diagram.refs,
-          groups: schema.snapshot.groups ?? [],
+          groups: schema.snapshot.groups.map((g) => g.members),
           options: { ...diagram.options, direction },
         },
         id,

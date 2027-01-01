@@ -55,9 +55,17 @@ Select a table and drag its header. The table follows the pointer at the current
 | Snowflake     | The table with the most connections occupies the center and the others form concentric rings.                         |
 | Compact       | Rows of measured tables fill a rectangle without following relationships.                                             |
 
-Search matches table names and schemas without regard to case. Click an eye to hide or restore a table and its relationships. Enter reveals and focuses the first match. Hidden IDs and positions stay with the project. Counts, fitting, layout, and PNG reflect visible tables. The source always contains all tables.
+Open **Search tables** or press **Ctrl/Cmd + Shift + F** on the canvas. The right sidebar groups results by schema or DBML table group. Tables outside a group appear under **Ungrouped**. Choose **All**, **Tables** or **Columns** to filter case-insensitive matches. Use the arrow keys and Enter to reveal a result and highlight its table or column. Press Escape to close the sidebar and focus the canvas.
 
-Click the minimap to center the canvas, or drag its viewport rectangle to pan without jumping. Drag its top grip to move the panel. The relative panel position persists locally across resizes. Double-click the grip to return to the bottom right.
+Click an eye to hide or restore an entire group or individual table and its connections. Hidden IDs and positions stay with the project. Counts, fitting, layout, and PNG reflect visible tables. The source always contains all tables.
+
+The minimap stays in the bottom right. Click a location to center it or drag the viewport rectangle to pan. It reflects committed positions after each drop.
+
+### DBML annotations
+
+Use `[headercolor: #d35400]` on a table and `[color: #aabbcc]` on a reference. A `TableGroup` frames its visible members in its assigned color. Hover its label or a column with a note icon to read the note. The frame updates after a drop. Hide all members to remove the frame from view.
+
+A top-level `Note` creates a draggable card. Edit text in DBML and keep the name to retain its saved position. New cards appear to the right of the diagram. Press **F** to fit the full diagram including notes. PNG includes visible groups, colors and cards. DBML export preserves the source, while manual positions stay in the local project.
 
 ## Keyboard and pointer controls
 
@@ -80,7 +88,7 @@ Route input to the focused pane. Let an open dialog or editor widget consume Esc
 | Canvas    | 0                                                     | Reset zoom to 100%                 |
 | Canvas    | + or -                                                | Zoom in or out                     |
 | Canvas    | Escape                                                | Clear selection                    |
-| Canvas    | Ctrl/Cmd + Shift + F                                  | Search diagram tables              |
+| Canvas    | Ctrl/Cmd + Shift + F                                  | Search tables or columns           |
 
 Zoom normally ranges from 10% to 300%. The lower bound decreases when a larger diagram requires a smaller fit scale. Panning keeps part of the diagram bounds within reach. The reset control restores the default origin and 100% scale. The 0 shortcut keeps the current center. Fit on an empty diagram leaves the view unchanged.
 

@@ -16,7 +16,7 @@ export const shortcuts = [
   ['clear', 'Escape', 'Clear selection'],
   ['grid', 'G', 'Toggle grid'],
   ['minimap', 'M', 'Toggle minimap'],
-  ['search', 'Mod+Shift+F', 'Search tables'],
+  ['search', 'Mod+Shift+F', 'Search tables or columns'],
   ['help', '?', 'Keyboard shortcuts'],
 ] as const
 export function useCanvasShortcuts(
@@ -38,6 +38,7 @@ export function useCanvasShortcuts(
     down: () => pan(0, 48),
     clear: () => {
       selection.selected = ''
+      selection.column = ''
     },
     grid: () => viewport.toggle('grid'),
     minimap: () => viewport.toggle('mini'),

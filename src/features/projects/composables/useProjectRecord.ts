@@ -16,6 +16,10 @@ export function useProjectRecord() {
     viewport = useViewportStore(),
     selection = useSelectionStore()
   // Observe durable values only. A drag preview or worker status never schedules a write.
+  const savedNotes = computed(() => {
+    if (!Object.keys(diagram.notePositions).length) return {}
+    return { notePositions: diagram.notePositions }
+  })
   const fields = computed(() => ({
     id: projects.id,
     name: projects.name,
@@ -24,6 +28,7 @@ export function useProjectRecord() {
     source: editor.source,
     valid: editor.valid === editor.source ? '' : editor.valid,
     positions: diagram.positions,
+    ...savedNotes.value,
     ...(diagram.hidden.length ? { hidden: diagram.hidden } : {}),
     colors: diagram.colors,
     options: diagram.options,
@@ -49,6 +54,7 @@ export function useProjectRecord() {
     schema.snapshot = empty()
     selection.$reset()
     diagram.hidden = p.hidden ?? []
+    diagram.notePositions = p.notePositions ?? {}
     diagram.positions = p.positions
     diagram.colors = p.colors
     diagram.options = p.options

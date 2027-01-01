@@ -63,13 +63,10 @@ test('dragging survives edits and reopening, rejected files leave the draft inta
   const x = bounds.x + 120,
     y = bounds.y + 150
   const sample = () =>
-    canvas
-      .locator('canvas')
-      .last()
-      .evaluate((node: HTMLCanvasElement) => {
-        const ctx = node.getContext('2d')!
-        return Array.from(ctx.getImageData(120, 150, 1, 1).data)
-      })
+    canvas.locator('canvas[data-layer="elements"]').evaluate((node: HTMLCanvasElement) => {
+      const ctx = node.getContext('2d')!
+      return Array.from(ctx.getImageData(120, 150, 1, 1).data)
+    })
   expect((await sample())[3]).toBe(255)
   await page.mouse.move(x, y)
   await page.mouse.down()

@@ -99,3 +99,19 @@ On 2026-12-31, after switching to Monaco Core and the DBML compiler worker, one 
 All three sessions started within three seconds. Large file imports took longer than the preceding smoke run. The 100-table layout interval excludes part of graph preparation. Use repeated trials and tracing before drawing release conclusions.
 
 The parser worker was 488,134 bytes. Monaco Core was 3,436,846 bytes and its separate Vue integration was 4,709 bytes. The generated Brotli versions of the parser and editor core were 112,969 and 761,773 bytes respectively. These are file sizes. Actual transfer sizes depend on the static host and client cache.
+
+### Konva drag smoke check, 2027-01-01
+
+The [annotation scenarios](../e2e/annotations.spec.ts) exercise hover popovers, saved sticky positions, group visibility, highlighted search results and a color check on a light-theme PNG exported at 300% zoom.
+
+Run `bun run build` and `bun run benchmark` for the normal configuration. For a comparison, run `VITE_DISABLE_KONVA_CACHE=true bun run build-only` and repeat the benchmark. Rebuild normally afterward. The [probe](../e2e/drag.ts) focuses the first table at 112% zoom, begins a drag, then dispatches 60 pointer moves on successive animation frames. It counts layer clears and cached image draws after the initial transfer and before the drop.
+
+One production-preview sample per configuration in headless Google Chrome 159.0.8154.58 at 1440 × 900 gave these results. All six drags recorded 60 interaction-layer clears and zero clears on the other three layers. With the cache enabled the interaction layer drew a cached image 60 times per drag. With it disabled the count was zero.
+
+| Tables | Layout interval with cache | Frame p95 on / off | JS heap on / off |
+| ------ | -------------------------- | ------------------ | ---------------- |
+| 100    | 1,944 ms                   | 33.4 / 33.4 ms     | 28.3 / 27.8 MB   |
+| 500    | 5,000 ms                   | 33.4 / 33.4 ms     | 34.1 / 35.6 MB   |
+| 1,000  | 8,034 ms                   | 33.4 / 33.4 ms     | 60.7 / 46.3 MB   |
+
+Layout starts at the visible count and ends after layout completion and two animation frames. The frame metric measures animation-frame intervals during the scripted drag. It showed no measurable timing gain from caching in this run and did not establish the 60 FPS target. The browser's JS heap sample varies with garbage collection and excludes native canvas buffers. Use the repeated-trial protocol above for release decisions.

@@ -11,6 +11,11 @@ import type { Schema, Table, Diagnostic, Relation } from '@/domain/schema/types'
 export const key = (schema: string | null, name: string) =>
   JSON.stringify([schema ?? 'public', name])
 
+function hex(value?: string) {
+  if (!value) return
+  if (/^#[0-9a-f]{6}$/i.test(value)) return value
+  if (/^#[0-9a-f]{3}$/i.test(value)) return value.replace(/[0-9a-f]/gi, '$&$&')
+}
 function table(t: DbmlTable): Table {
   const id = key(t.schemaName, t.name)
   const indexes = t.indexes.map((idx) => ({ ...idx, pk: !!idx.pk, unique: !!idx.unique }))
@@ -18,6 +23,8 @@ function table(t: DbmlTable): Table {
   return {
     id,
     name: t.schemaName && t.schemaName !== 'public' ? t.schemaName + '.' + t.name : t.name,
+    schema: t.schemaName ?? 'public',
+    headerColor: hex(t.headerColor),
     alias: t.alias ?? undefined,
     note: t.note?.value,
     location: t.token,
@@ -61,6 +68,7 @@ function relation(ref: Ref, tables: Map<string, Table>): Relation {
     id,
     from,
     to,
+    color: hex(ref.color),
     name: ref.name ?? undefined,
     location: ref.token,
     onUpdate: ref.onUpdate,
@@ -94,7 +102,19 @@ export function parse(source: string): Schema {
   return {
     tables,
     refs: db.refs.map((r) => relation(r, byId)),
-    groups: db.tableGroups.map((g) => g.tables.map((t) => key(t.schemaName, t.name))),
+    groups: db.tableGroups.map((g, i) => ({
+      id: JSON.stringify(['group', g.schemaName, g.name ?? i]),
+      name: g.name ?? 'Group ' + (i + 1),
+      note: g.note?.value,
+      color: hex(g.color),
+      members: g.tables.map((t) => key(t.schemaName, t.name)),
+    })),
+    notes: db.notes.map((n) => ({
+      id: JSON.stringify(['note', n.name, 'card']),
+      name: n.name,
+      text: n.content,
+      color: hex(n.color),
+    })),
     enums: db.enums.map((e) => ({
       schema: e.schemaName ?? 'public',
       name: e.name,

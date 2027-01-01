@@ -88,9 +88,9 @@ Parsing metadata and showing it on the canvas are separate deliverables. For exa
 | DGM-010 | Select and highlight a relationship               | P0       | [10](acceptance-criteria.md#ac-10)                                     |
 | DGM-011 | Highlight related tables                          | P1       | —                                                                      |
 | DGM-012 | Collapse and expand tables                        | P1       | —                                                                      |
-| DGM-013 | See table groups                                  | P1       | —                                                                      |
-| DGM-014 | Customize table colors                            | P1       | —                                                                      |
-| DGM-015 | Inspect notes and metadata                        | P1       | —                                                                      |
+| DGM-013 | See table groups                                  | P1       | [20](acceptance-criteria.md#ac-20)                                     |
+| DGM-014 | Customize table colors                            | P1       | [20](acceptance-criteria.md#ac-20)                                     |
+| DGM-015 | Inspect notes and metadata                        | P1       | [20](acceptance-criteria.md#ac-20)                                     |
 | DGM-016 | Select multiple tables                            | P1       | —                                                                      |
 | DGM-017 | Snap tables to the grid                           | P1       | —                                                                      |
 
@@ -118,9 +118,9 @@ Route orthogonal lines to column anchors. Distinguish self-references and parall
 | CVS-005 | Reset the viewport                    | P0       | [14](acceptance-criteria.md#ac-14) |
 | CVS-006 | Show or hide the grid                 | P0       | [14](acceptance-criteria.md#ac-14) |
 | CVS-007 | Navigate between elements by keyboard | P1       | —                                  |
-| CVS-008 | Navigate with an interactive minimap  | P1       | —                                  |
+| CVS-008 | Navigate with an interactive minimap  | P1       | [21](acceptance-criteria.md#ac-21) |
 | CVS-009 | Draw a selection box                  | P1       | —                                  |
-| CVS-010 | Search for and focus a table          | P1       | —                                  |
+| CVS-010 | Search for a table or column          | P1       | [21](acceptance-criteria.md#ac-21) |
 | CVS-011 | Use a fullscreen workspace            | P1       | —                                  |
 
 ## Layout and files
